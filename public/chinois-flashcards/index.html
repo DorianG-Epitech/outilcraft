@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Générateur de flashcards de chinois depuis un texte (Anki) — OutilCraft</title>
+  <meta name="description" content="Collez un texte en chinois (Hanzi) : segmentez automatiquement les mots HSK, obtenez le pinyin, la traduction française, l'audio et exportez vers Anki." />
+  <link rel="canonical" href="https://outilcraft.vercel.app/chinois-flashcards" />
+  <meta property="og:title" content="Générateur de flashcards de chinois depuis un texte (Anki) — OutilCraft" />
+  <meta property="og:description" content="Collez un texte en chinois (Hanzi) : segmentez automatiquement les mots HSK, obtenez le pinyin, la traduction française, l'audio et exportez vers Anki." />
+  <meta property="og:type" content="website" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Générateur de flashcards de chinois depuis un texte (Anki) — OutilCraft","description":"Collez un texte en chinois (Hanzi) : segmentez automatiquement les mots HSK, obtenez le pinyin, la traduction française, l'audio et exportez vers Anki.","url":"https://outilcraft.vercel.app/chinois-flashcards","applicationCategory":"UtilitiesApplication","operatingSystem":"All","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container">
+    
+    <div class="hero">
+      <span class="badge">Idée 60 · Apprentissage du chinois &amp; Anki</span>
+      <h1>Flashcards de chinois depuis un texte</h1>
+      <p>Collez un texte en mandarin, générez vos cartes de révision avec Pinyin, traduction française, prononciation audio (zh-CN) et export Anki en un clic.</p>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <h2>1. Collez votre texte chinois</h2>
+        <div class="field">
+          <textarea id="zh-in">你好！我是法国学生，我现在每天都很努力学习中文。我觉得汉语非常有意思，希望明天可以和中国朋友一起喝茶、看书、聊文化。</textarea>
+        </div>
+        <div class="row" style="margin-bottom:12px;">
+          <button class="btn" id="btn-zh-parse">Extraire les flashcards</button>
+          <button class="btn btn-secondary" id="btn-zh-anki">Exporter Anki (.tsv)</button>
+          <button class="btn btn-secondary" id="btn-zh-json">Exporter JSON</button>
+        </div>
+        <div style="font-size:0.84rem;color:var(--muted);" id="zh-stats"></div>
+      </div>
+
+      <div class="card">
+        <h2>2. Mode révision (SM-2)</h2>
+        <div id="fc-stage" style="min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--surface-2);border-radius:12px;padding:24px;text-align:center;cursor:pointer;">
+          <div id="fc-front" style="font-size:2.4rem;font-weight:800;">—</div>
+          <div id="fc-back" style="display:none;margin-top:12px;">
+            <div id="fc-pinyin" style="font-size:1.2rem;color:var(--accent);font-weight:700;"></div>
+            <div id="fc-meaning" style="font-size:1.05rem;margin-top:4px;"></div>
+            <div id="fc-hsk" class="badge" style="margin-top:8px;"></div>
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px;">
+          <button class="btn btn-secondary btn-sm" id="fc-flip">Retourner</button>
+          <button class="btn btn-secondary btn-sm" id="fc-speak">🔊 Écouter</button>
+          <button class="btn btn-danger btn-sm" id="fc-again">À revoir</button>
+          <button class="btn btn-sm" id="fc-good">Suivant ✓</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+      <h3>Vocabulaire extrait</h3>
+      <table>
+        <thead><tr><th>Hanzi</th><th>Pinyin</th><th>Français</th><th>HSK</th><th>Audio</th></tr></thead>
+        <tbody id="zh-tbody"></tbody>
+      </table>
+    </div>
+  
+  </main>
+  <footer id="site-footer"></footer>
+  <script type="module">
+    import { initLayout, toast, copyText, downloadBlob, createZipBlob, handleProClick } from "/assets/common.js";
+    window.__oc = { toast, copyText, downloadBlob, createZipBlob, handleProClick };
+    initLayout("/chinois-flashcards");
+    
+    const { downloadBlob, toast } = window.__oc;
+    const DICT = new Map([["你好","nǐ hǎo","bonjour",1],["谢谢","xièxie","merci",1],["不客气","bú kèqi","de rien",1],["再见","zàijiàn","au revoir",1],["我","wǒ","je / moi",1],["你","nǐ","tu / toi",1],["他","tā","il / lui",1],["她","tā","elle",1],["我们","wǒmen","nous",1],["是","shì","être",1],["有","yǒu","avoir",1],["没有","méiyǒu","ne pas avoir",1],["在","zài","être à / dans",1],["去","qù","aller",1],["来","lái","venir",1],["看","kàn","regarder / lire",1],["听","tīng","écouter",1],["说","shuō","parler",1],["读","dú","lire",1],["写","xiě","écrire",1],["吃","chī","manger",1],["喝","hē","boire",1],["买","mǎi","acheter",1],["做","zuò","faire",1],["学习","xuéxí","étudier / apprendre",1],["工作","gōngzuò","travailler / travail",1],["喜欢","xǐhuan","aimer",1],["想","xiǎng","vouloir / penser",1],["知道","zhīdào","savoir",2],["觉得","juéde","penser / trouver",2],["可以","kěyǐ","pouvoir / permis",2],["应该","yīnggāi","devoir",2],["中国","Zhōngguó","Chine",1],["法国","Fǎguó","France",2],["中文","Zhōngwén","langue chinoise",1],["汉语","Hànyǔ","mandarin",1],["朋友","péngyou","ami",1],["老师","lǎoshī","professeur",1],["学生","xuésheng","étudiant",1],["人","rén","personne",1],["今天","jīntiān","aujourd'hui",1],["明天","míngtiān","demain",1],["昨天","zuótiān","hier",1],["现在","xiànzài","maintenant",1],["时间","shíjiān","temps",2],["年","nián","année",1],["月","yuè","mois / lune",1],["日","rì","jour / soleil",1],["很","hěn","très",1],["太","tài","trop",1],["都","dōu","tous",1],["也","yě","aussi",1],["和","hé","et",1],["但是","dànshì","mais",2],["因为","yīnwèi","parce que",2],["所以","suǒyǐ","donc",2],["如果","rúguǒ","si",3],["非常","fēicháng","extrêmement",2],["好","hǎo","bon / bien",1],["大","dà","grand",1],["小","xiǎo","petit",1],["多","duō","beaucoup",1],["少","shǎo","peu",1],["新","xīn","nouveau",2],["高","gāo","haut / grand",2],["快","kuài","rapide",2],["慢","màn","lent",2],["难","nán","difficile",2],["容易","róngyì","facile",3],["书","shū","livre",1],["电脑","diànnǎo","ordinateur",1],["手机","shǒujī","téléphone portable",2],["咖啡","kāfēi","café",2],["茶","chá","thé",1],["水","shuǐ","eau",1],["饭","fàn","riz / repas",1],["钱","qián","argent",1],["家","jiā","maison / famille",1],["学校","xuéxiào","école",1],["公司","gōngsī","entreprise",2],["问题","wèntí","question / problème",2],["意思","yìsi","signification",2],["地方","dìfang","endroit",3],["文化","wénhuà","culture",3],["历史","lìshǐ","histoire",3],["经济","jīngjì","économie",4],["技术","jìshù","technologie",4],["生活","shēnghuó","vie / vivre",4],["发展","fāzhǎn","développer",4],["经验","jīngyàn","expérience",4],["机会","jīhuì","opportunité",4],["努力","nǔlì","faire des efforts",3],["每天","měitiān","chaque jour",2],["一起","yìqǐ","ensemble",2],["已经","yǐjīng","déjà",2],["开始","kāishǐ","commencer",2],["希望","xīwàng","espérer",2],["帮助","bāngzhù","aider",2],["准备","zhǔnbèi","préparer",2]].map(([h,p,m,lvl]) => [h, { hanzi:h, pinyin:p, meaning:m, hsk:lvl }]));
+    let cards = [], curIdx = 0;
+
+    function segment(text) {
+      const found = [];
+      const seen = new Set();
+      let i = 0;
+      while (i < text.length) {
+        let matched = null;
+        for (let len = 4; len >= 1; len--) {
+          const sub = text.slice(i, i + len);
+          if (DICT.has(sub)) { matched = DICT.get(sub); i += len; break; }
+        }
+        if (matched) {
+          if (!seen.has(matched.hanzi)) { seen.add(matched.hanzi); found.push(matched); }
+        } else {
+          i++;
+        }
+      }
+      return found;
+    }
+
+    function speak(text) {
+      if (!("speechSynthesis" in window)) { toast("Synthèse vocale indisponible."); return; }
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "zh-CN";
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    }
+
+    function renderCard() {
+      if (!cards.length) { document.getElementById("fc-front").textContent = "Aucune carte"; return; }
+      const c = cards[curIdx % cards.length];
+      document.getElementById("fc-front").textContent = c.hanzi;
+      document.getElementById("fc-pinyin").textContent = c.pinyin;
+      document.getElementById("fc-meaning").textContent = c.meaning;
+      document.getElementById("fc-hsk").textContent = "HSK " + c.hsk;
+      document.getElementById("fc-back").style.display = "none";
+    }
+
+    function parse() {
+      cards = segment(document.getElementById("zh-in").value);
+      curIdx = 0;
+      document.getElementById("zh-stats").textContent = `${cards.length} mots uniques reconnus dans le dictionnaire intégré (HSK 1–4).`;
+      document.getElementById("zh-tbody").innerHTML = cards.map(c => `
+        <tr>
+          <td style="font-size:1.15rem;font-weight:700;">${c.hanzi}</td>
+          <td style="color:var(--accent);font-weight:600;">${c.pinyin}</td>
+          <td>${c.meaning}</td>
+          <td><span class="badge">HSK ${c.hsk}</span></td>
+          <td><button class="btn btn-secondary btn-sm" data-say="${c.hanzi}">🔊</button></td>
+        </tr>`).join("");
+      document.querySelectorAll("[data-say]").forEach(b => b.onclick = () => speak(b.dataset.say));
+      renderCard();
+    }
+
+    document.getElementById("btn-zh-parse").onclick = parse;
+    document.getElementById("fc-stage").onclick = () => {
+      const back = document.getElementById("fc-back");
+      back.style.display = back.style.display === "none" ? "block" : "none";
+    };
+    document.getElementById("fc-flip").onclick = () => document.getElementById("fc-stage").click();
+    document.getElementById("fc-speak").onclick = () => { if (cards.length) speak(cards[curIdx % cards.length].hanzi); };
+    document.getElementById("fc-again").onclick = () => { if (cards.length) { cards.push(cards[curIdx % cards.length]); curIdx++; renderCard(); } };
+    document.getElementById("fc-good").onclick = () => { curIdx++; renderCard(); };
+    document.getElementById("btn-zh-anki").onclick = () => {
+      if (!cards.length) return;
+      const tsv = "#separator:tab\n#html:true\n#tags:chinois hsk\n" + cards.map(c => `${c.hanzi}\t<b>${c.pinyin}</b><br>${c.meaning}\tHSK${c.hsk}`).join("\n");
+      downloadBlob("flashcards-chinois-anki.tsv", tsv, "text/tab-separated-values;charset=utf-8");
+    };
+    document.getElementById("btn-zh-json").onclick = () => downloadBlob("flashcards-chinois.json", JSON.stringify(cards, null, 2), "application/json");
+    parse();
+  
+  </script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Générateur de mentions légales et politique de confidentialité RGPD — OutilCraft</title>
+  <meta name="description" content="Générez gratuitement vos mentions légales (LCEN France), politique de confidentialité RGPD (CNIL) et CGU en HTML ou Markdown." />
+  <link rel="canonical" href="https://outilcraft.vercel.app/mentions-legales" />
+  <meta property="og:title" content="Générateur de mentions légales et politique de confidentialité RGPD — OutilCraft" />
+  <meta property="og:description" content="Générez gratuitement vos mentions légales (LCEN France), politique de confidentialité RGPD (CNIL) et CGU en HTML ou Markdown." />
+  <meta property="og:type" content="website" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Générateur de mentions légales et politique de confidentialité RGPD — OutilCraft","description":"Générez gratuitement vos mentions légales (LCEN France), politique de confidentialité RGPD (CNIL) et CGU en HTML ou Markdown.","url":"https://outilcraft.vercel.app/mentions-legales","applicationCategory":"UtilitiesApplication","operatingSystem":"All","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container">
+    
+    <div class="hero">
+      <span class="badge">Idée 67 · LCEN &amp; RGPD</span>
+      <h1>Générateur de mentions légales &amp; confidentialité</h1>
+      <p>Générez des modèles clairs pour votre site web (mentions légales LCEN, politique de confidentialité RGPD, CGU) prêts à copier en HTML ou Markdown.</p>
+    </div>
+
+    <div class="disclaimer">
+      <strong>Avertissement :</strong> Les textes générés sont des modèles informatifs basés sur les obligations générales de la loi LCEN n° 2004-575 (<a href="https://www.legifrance.gouv.fr" target="_blank" rel="noopener">legifrance.gouv.fr</a>) et du RGPD (<a href="https://www.cnil.fr" target="_blank" rel="noopener">cnil.fr</a>). Ils ne remplacent pas le conseil d'un juriste ou d'un avocat.
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="field"><label>Document à générer</label>
+          <select id="lg-doc">
+            <option value="mentions">Mentions légales (LCEN)</option>
+            <option value="privacy">Politique de confidentialité (RGPD)</option>
+            <option value="cgu">Conditions Générales d'Utilisation (CGU)</option>
+          </select>
+        </div>
+        <div class="row">
+          <div class="field"><label>Nom du site</label><input type="text" id="lg-site" value="MonSiteWeb" /></div>
+          <div class="field"><label>URL du site</label><input type="url" id="lg-url" value="https://monsiteweb.fr" /></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>Statut éditeur</label><select id="lg-status"><option value="particulier">Particulier</option><option value="micro">Entrepreneur individuel / Micro-entreprise</option><option value="societe">Société (SAS, SARL...)</option></select></div>
+          <div class="field"><label>Nom / Raison sociale</label><input type="text" id="lg-owner" value="Prénom Nom" /></div>
+        </div>
+        <div class="field"><label>Email de contact</label><input type="email" id="lg-email" value="contact@monsiteweb.fr" /></div>
+        <div class="field"><label>Hébergeur (nom &amp; adresse)</label><input type="text" id="lg-host" value="Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, USA" /></div>
+        <div class="field"><label><input type="checkbox" id="lg-cookies" checked /> Le site utilise des cookies / mesure d'audience</label></div>
+        <div class="row">
+          <button class="btn" id="btn-lg-copy">Copier le texte</button>
+          <button class="btn btn-secondary" id="btn-lg-html">Exporter HTML</button>
+          <button class="btn btn-secondary" id="btn-lg-md">Exporter Markdown</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Aperçu du document</h3>
+        <pre class="output-box" id="lg-out" style="min-height:420px;white-space:pre-wrap;"></pre>
+      </div>
+    </div>
+  
+  </main>
+  <footer id="site-footer"></footer>
+  <script type="module">
+    import { initLayout, toast, copyText, downloadBlob, createZipBlob, handleProClick } from "/assets/common.js";
+    window.__oc = { toast, copyText, downloadBlob, createZipBlob, handleProClick };
+    initLayout("/mentions-legales");
+    
+    const { copyText, downloadBlob } = window.__oc;
+    function gen() {
+      const doc = document.getElementById("lg-doc").value;
+      const site = document.getElementById("lg-site").value;
+      const url = document.getElementById("lg-url").value;
+      const status = document.getElementById("lg-status").value;
+      const owner = document.getElementById("lg-owner").value;
+      const email = document.getElementById("lg-email").value;
+      const host = document.getElementById("lg-host").value;
+      const cookies = document.getElementById("lg-cookies").checked;
+      const today = new Date().toLocaleDateString("fr-FR");
+
+      let text = "";
+      if (doc === "mentions") {
+        text = `# Mentions légales — ${site}\nDernière mise à jour : ${today}\n\n## 1. Éditeur du site\nLe site ${url} (${site}) est édité par ${owner} (${status === "particulier" ? "personne physique" : status === "micro" ? "entrepreneur individuel" : "société"}).\nContact : ${email}\n\n## 2. Hébergement\nLe site est hébergé par : ${host}.\n\n## 3. Propriété intellectuelle\nL'ensemble des contenus (textes, code, graphismes) présents sur ${site} est protégé par le droit d'auteur. Toute reproduction non autorisée est interdite.\n\n## 4. Responsabilité\nL'éditeur s'efforce de fournir des informations fiables mais ne saurait être tenu responsable des erreurs, omissions ou indisponibilités temporaires du service.`;
+      } else if (doc === "privacy") {
+        text = `# Politique de confidentialité (RGPD) — ${site}\nDernière mise à jour : ${today}\n\n## 1. Responsable du traitement\n${owner} — Contact : ${email}\n\n## 2. Données collectées et finalités\n${site} applique le principe de minimisation des données. Les données éventuellement transmises par e-mail ou formulaire sont utilisées uniquement pour répondre à vos demandes.\n\n## 3. Cookies\n${cookies ? "Ce site peut utiliser des cookies techniques ou de mesure d'audience respectueux de la vie privée. Vous pouvez les gérer depuis les paramètres de votre navigateur." : "Ce site n'utilise aucun cookie publicitaire ni traceur tiers."}\n\n## 4. Durée de conservation\nLes données sont conservées uniquement pendant la durée nécessaire au traitement, dans la limite de 3 ans après le dernier contact.\n\n## 5. Vos droits (RGPD)\nConformément au Règlement (UE) 2016/679, vous disposez d'un droit d'accès, de rectification, d'effacement et d'opposition en écrivant à ${email}. Vous pouvez également introduire une réclamation auprès de la CNIL (www.cnil.fr).`;
+      } else {
+        text = `# Conditions Générales d'Utilisation (CGU) — ${site}\nDernière mise à jour : ${today}\n\n## 1. Objet\nLes présentes CGU régissent l'accès et l'utilisation du site ${url} (${site}).\n\n## 2. Accès au service\nLe service est accessible gratuitement. L'éditeur se réserve le droit d'interrompre ou de faire évoluer le service sans préavis.\n\n## 3. Usage loyal\nL'utilisateur s'engage à ne pas détourner le service, ni tenter d'altérer son fonctionnement ou sa sécurité.\n\n## 4. Contact\nPour toute question : ${email}.`;
+      }
+      document.getElementById("lg-out").textContent = text;
+    }
+    document.querySelectorAll("input,select").forEach(el => { el.oninput = gen; el.onchange = gen; });
+    document.getElementById("btn-lg-copy").onclick = () => copyText(document.getElementById("lg-out").textContent);
+    document.getElementById("btn-lg-md").onclick = () => downloadBlob(document.getElementById("lg-doc").value + ".md", document.getElementById("lg-out").textContent, "text/markdown");
+    document.getElementById("btn-lg-html").onclick = () => {
+      const md = document.getElementById("lg-out").textContent;
+      const html = "<!DOCTYPE html><html lang='fr'><head><meta charset='utf-8'><title>Document légal</title></head><body>" +
+        md.replace(/^# (.+)$/gm, "<h1>$1</h1>").replace(/^## (.+)$/gm, "<h2>$1</h2>").replace(/\n/g, "<br>") + "</body></html>";
+      downloadBlob(document.getElementById("lg-doc").value + ".html", html, "text/html");
+    };
+    gen();
+  
+  </script>
+</body>
+</html>

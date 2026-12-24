@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulateurs fiscaux France & Portugal (Micro-entreprise & Recibos Verdes) — OutilCraft</title>
+  <meta name="description" content="Estimez vos cotisations URSSAF, impôt sur le revenu en France et vos charges Recibos Verdes / IRS / Segurança Social au Portugal. Comparateur FR vs PT inclus." />
+  <link rel="canonical" href="https://outilcraft.vercel.app/simulateur-fiscal" />
+  <meta property="og:title" content="Simulateurs fiscaux France & Portugal (Micro-entreprise & Recibos Verdes) — OutilCraft" />
+  <meta property="og:description" content="Estimez vos cotisations URSSAF, impôt sur le revenu en France et vos charges Recibos Verdes / IRS / Segurança Social au Portugal. Comparateur FR vs PT inclus." />
+  <meta property="og:type" content="website" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Simulateurs fiscaux France & Portugal (Micro-entreprise & Recibos Verdes) — OutilCraft","description":"Estimez vos cotisations URSSAF, impôt sur le revenu en France et vos charges Recibos Verdes / IRS / Segurança Social au Portugal. Comparateur FR vs PT inclus.","url":"https://outilcraft.vercel.app/simulateur-fiscal","applicationCategory":"UtilitiesApplication","operatingSystem":"All","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container">
+    
+    <div class="hero">
+      <span class="badge">Idée 59 · France &amp; Portugal</span>
+      <h1>Simulateurs fiscaux France &amp; Portugal</h1>
+      <p>Estimez votre revenu net en micro-entreprise (France) ou en Recibos Verdes (Portugal) et comparez les deux régimes.</p>
+    </div>
+
+    <div class="disclaimer">
+      <strong>Avertissement légal :</strong> Ces simulateurs fournissent une estimation indicative basée sur les barèmes publics généraux (URSSAF, DGFiP, Autoridade Tributária e Aduaneira, Segurança Social). Ils ne constituent pas un conseil fiscal, comptable ou juridique. Sources officielles :
+      <a href="https://www.urssaf.fr" target="_blank" rel="noopener">urssaf.fr</a> ·
+      <a href="https://www.impots.gouv.fr" target="_blank" rel="noopener">impots.gouv.fr</a> ·
+      <a href="https://www.portaldasfinancas.gov.pt" target="_blank" rel="noopener">portaldasfinancas.gov.pt</a> ·
+      <a href="https://www.seg-social.pt" target="_blank" rel="noopener">seg-social.pt</a>.
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <h2>🇫🇷 France — Micro-entreprise</h2>
+        <div class="field"><label>Chiffre d'affaires annuel (€)</label><input type="number" id="fr-ca" value="36000" step="500" /></div>
+        <div class="field"><label>Activité</label>
+          <select id="fr-type">
+            <option value="bnc">Prestations de services BNC (URSSAF ~24,6 %, abattement 34 %)</option>
+            <option value="bic_s">Prestations commerciales BIC (URSSAF 21,2 %, abattement 50 %)</option>
+            <option value="bic_v">Achat / Vente BIC (URSSAF 12,3 %, abattement 71 %)</option>
+          </select>
+        </div>
+        <div class="field"><label><input type="checkbox" id="fr-acre" /> Bénéficiaire ACRE (réduction ~50 % cotisations 1re année)</label></div>
+        <div class="field"><label><input type="checkbox" id="fr-vl" /> Versement libératoire de l'IR</label></div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-label">Cotisations URSSAF</div><div class="kpi-val" id="fr-urssaf">—</div></div>
+          <div class="kpi"><div class="kpi-label">Impôt IR estimé</div><div class="kpi-val" id="fr-ir">—</div></div>
+          <div class="kpi"><div class="kpi-label">Net annuel</div><div class="kpi-val" id="fr-net" style="color:var(--success);">—</div></div>
+          <div class="kpi"><div class="kpi-label">Net mensuel</div><div class="kpi-val" id="fr-month">—</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🇵🇹 Portugal — Recibos Verdes (Regime Simplificado)</h2>
+        <div class="field"><label>Chiffre d'affaires annuel (€)</label><input type="number" id="pt-ca" value="36000" step="500" /></div>
+        <div class="field"><label>Activité (Coefficient imposable IRS)</label>
+          <select id="pt-coef">
+            <option value="0.75">Services professionnels / Tech / Consulting (coeff. 0,75)</option>
+            <option value="0.35">Autres prestations de services (coeff. 0,35)</option>
+            <option value="0.15">Vente de marchandises / Hôtellerie (coeff. 0,15)</option>
+          </select>
+        </div>
+        <div class="field"><label><input type="checkbox" id="pt-y1" /> 1re année d'activité (exonération Segurança Social 12 mois + abattement IRS 50 %)</label></div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-label">Segurança Social</div><div class="kpi-val" id="pt-ss">—</div></div>
+          <div class="kpi"><div class="kpi-label">IRS estimé (1 part)</div><div class="kpi-val" id="pt-irs">—</div></div>
+          <div class="kpi"><div class="kpi-label">Net annuel</div><div class="kpi-val" id="pt-net" style="color:var(--success);">—</div></div>
+          <div class="kpi"><div class="kpi-label">Net mensuel</div><div class="kpi-val" id="pt-month">—</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+      <h3>Comparateur rapide &amp; Outils recommandés (partenaires)</h3>
+      <p id="cmp-summary" style="font-weight:600;"></p>
+      <div class="grid grid-3" style="margin-top:12px;">
+        <div class="card" style="background:var(--surface-2);">
+          <strong>Wise Business</strong>
+          <p style="font-size:0.86rem;color:var(--muted);">Compte multi-devises idéal pour facturer en EUR/USD depuis la France ou le Portugal.</p>
+          <a href="https://wise.com" target="_blank" rel="sponsored noopener" class="btn btn-secondary btn-sm">Découvrir Wise →</a>
+        </div>
+        <div class="card" style="background:var(--surface-2);">
+          <strong>Indy (Compta France)</strong>
+          <p style="font-size:0.86rem;color:var(--muted);">Comptabilité automatisée pour indépendants et micro-entrepreneurs en France.</p>
+          <a href="https://www.indy.fr" target="_blank" rel="sponsored noopener" class="btn btn-secondary btn-sm">Découvrir Indy →</a>
+        </div>
+        <div class="card" style="background:var(--surface-2);">
+          <strong>Qonto / Finom</strong>
+          <p style="font-size:0.86rem;color:var(--muted);">Compte pro en ligne avec facturation intégrée pour freelances européens.</p>
+          <a href="https://qonto.com" target="_blank" rel="sponsored noopener" class="btn btn-secondary btn-sm">Découvrir Qonto →</a>
+        </div>
+      </div>
+    </div>
+  
+  </main>
+  <footer id="site-footer"></footer>
+  <script type="module">
+    import { initLayout, toast, copyText, downloadBlob, createZipBlob, handleProClick } from "/assets/common.js";
+    window.__oc = { toast, copyText, downloadBlob, createZipBlob, handleProClick };
+    initLayout("/simulateur-fiscal");
+    
+    function frIR(taxable) {
+      const brackets = [[11497, 0], [29315, 0.11], [83823, 0.30], [180294, 0.41], [Infinity, 0.45]];
+      let tax = 0, prev = 0;
+      for (const [lim, rate] of brackets) {
+        if (taxable > prev) tax += (Math.min(taxable, lim) - prev) * rate;
+        prev = lim;
+      }
+      return tax;
+    }
+    function ptIRS(taxable) {
+      const brackets = [[8059, 0.13], [12160, 0.165], [17233, 0.22], [22306, 0.25], [28400, 0.32], [41629, 0.355], [44987, 0.435], [83696, 0.45], [Infinity, 0.48]];
+      let tax = 0, prev = 0;
+      for (const [lim, rate] of brackets) {
+        if (taxable > prev) tax += (Math.min(taxable, lim) - prev) * rate;
+        prev = lim;
+      }
+      return tax;
+    }
+    const fmt = n => Math.round(n).toLocaleString("fr-FR") + " €";
+    function calc() {
+      const frCa = parseFloat(document.getElementById("fr-ca").value) || 0;
+      const frType = document.getElementById("fr-type").value;
+      const acre = document.getElementById("fr-acre").checked;
+      const vl = document.getElementById("fr-vl").checked;
+      const cfg = { bnc: { u: 0.246, ab: 0.34, vl: 0.022 }, bic_s: { u: 0.212, ab: 0.50, vl: 0.017 }, bic_v: { u: 0.123, ab: 0.71, vl: 0.01 } }[frType];
+      const urssaf = frCa * cfg.u * (acre ? 0.5 : 1);
+      const ir = vl ? frCa * cfg.vl : frIR(frCa * (1 - cfg.ab));
+      const frNet = Math.max(0, frCa - urssaf - ir);
+      document.getElementById("fr-urssaf").textContent = fmt(urssaf);
+      document.getElementById("fr-ir").textContent = fmt(ir);
+      document.getElementById("fr-net").textContent = fmt(frNet);
+      document.getElementById("fr-month").textContent = fmt(frNet / 12);
+
+      const ptCa = parseFloat(document.getElementById("pt-ca").value) || 0;
+      const coef = parseFloat(document.getElementById("pt-coef").value) || 0.75;
+      const y1 = document.getElementById("pt-y1").checked;
+      const ssBase = ptCa * (coef <= 0.15 ? 0.20 : 0.70);
+      const ss = y1 ? 0 : ssBase * 0.214;
+      const irsBase = ptCa * coef * (y1 ? 0.5 : 1);
+      const irs = ptIRS(irsBase);
+      const ptNet = Math.max(0, ptCa - ss - irs);
+      document.getElementById("pt-ss").textContent = fmt(ss);
+      document.getElementById("pt-irs").textContent = fmt(irs);
+      document.getElementById("pt-net").textContent = fmt(ptNet);
+      document.getElementById("pt-month").textContent = fmt(ptNet / 12);
+
+      const diff = ptNet - frNet;
+      document.getElementById("cmp-summary").textContent = diff >= 0
+        ? `À ce niveau de CA, le net estimé au Portugal est supérieur d'environ ${fmt(diff)} / an par rapport à la micro-entreprise française (hors frais de vie et spécificités personnelles).`
+        : `À ce niveau de CA, le net estimé en micro-entreprise française est supérieur d'environ ${fmt(-diff)} / an par rapport au Portugal (hors frais de vie et spécificités personnelles).`;
+    }
+    document.querySelectorAll("input,select").forEach(el => { el.oninput = calc; el.onchange = calc; });
+    calc();
+  
+  </script>
+</body>
+</html>

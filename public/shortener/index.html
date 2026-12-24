@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Raccourcisseur de liens avec statistiques & QR Code — OutilCraft</title>
+  <meta name="description" content="Créez des liens courts fonctionnels sans inscription, ajoutez des paramètres UTM, générez un QR code SVG et suivez vos liens créés." />
+  <link rel="canonical" href="https://outilcraft.vercel.app/shortener" />
+  <meta property="og:title" content="Raccourcisseur de liens avec statistiques & QR Code — OutilCraft" />
+  <meta property="og:description" content="Créez des liens courts fonctionnels sans inscription, ajoutez des paramètres UTM, générez un QR code SVG et suivez vos liens créés." />
+  <meta property="og:type" content="website" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Raccourcisseur de liens avec statistiques & QR Code — OutilCraft","description":"Créez des liens courts fonctionnels sans inscription, ajoutez des paramètres UTM, générez un QR code SVG et suivez vos liens créés.","url":"https://outilcraft.vercel.app/shortener","applicationCategory":"UtilitiesApplication","operatingSystem":"All","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container">
+    
+    <div class="hero">
+      <span class="badge">Idée 66 · Redirection réelle + UTM + QR</span>
+      <h1>Raccourcisseur de liens &amp; générateur UTM</h1>
+      <p>Transformez vos URLs longues en liens de redirection actifs (<code>/api/r?d=...</code>), ajoutez des tags UTM marketing et téléchargez votre QR Code.</p>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="field"><label>URL de destination</label><input type="url" id="sh-url" value="https://outilcraft.vercel.app" placeholder="https://..." /></div>
+        <div class="row">
+          <div class="field"><label>utm_source (optionnel)</label><input type="text" id="sh-src" placeholder="twitter, newsletter..." /></div>
+          <div class="field"><label>utm_medium (optionnel)</label><input type="text" id="sh-med" placeholder="social, email..." /></div>
+          <div class="field"><label>utm_campaign (optionnel)</label><input type="text" id="sh-cmp" placeholder="lancement" /></div>
+        </div>
+        <button class="btn" id="btn-sh-create">Créer le lien court</button>
+
+        <div id="sh-result" style="display:none;margin-top:16px;padding:14px;background:var(--surface-2);border-radius:10px;">
+          <div style="font-size:0.8rem;color:var(--muted);font-weight:700;">LIEN ACTIF</div>
+          <div style="word-break:break-all;font-weight:700;margin:6px 0;" id="sh-link-text"></div>
+          <div class="row">
+            <button class="btn btn-sm" id="btn-sh-copy">Copier le lien</button>
+            <a class="btn btn-secondary btn-sm" id="btn-sh-test" target="_blank" rel="noopener">Tester la redirection ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Historique &amp; statistiques locales</h3>
+        <table>
+          <thead><tr><th>Destination</th><th>Lien</th><th>Tests</th></tr></thead>
+          <tbody id="sh-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="pro-banner">
+      <div>
+        <strong>Shortener Pro — Domaine court personnalisé &amp; Analytics temps réel</strong>
+        <p>Slugs courts de 5 caractères (via Vercel KV / Upstash Redis), géolocalisation des clics et domaine de marque.</p>
+      </div>
+      <button class="btn" id="btn-pro-sh">Passer à Pro</button>
+    </div>
+  
+  </main>
+  <footer id="site-footer"></footer>
+  <script type="module">
+    import { initLayout, toast, copyText, downloadBlob, createZipBlob, handleProClick } from "/assets/common.js";
+    window.__oc = { toast, copyText, downloadBlob, createZipBlob, handleProClick };
+    initLayout("/shortener");
+    
+    const { copyText, handleProClick, toast } = window.__oc;
+    let history = JSON.parse(localStorage.getItem("oc_short_links") || "[]");
+
+    function toBase64Url(str) {
+      return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+    function render() {
+      document.getElementById("sh-tbody").innerHTML = history.slice(0, 10).map((h, i) => `
+        <tr>
+          <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${h.dest}">${h.dest}</td>
+          <td><button class="btn btn-secondary btn-sm" data-copy="${i}">Copier</button></td>
+          <td>${h.clicks}</td>
+        </tr>`).join("") || '<tr><td colspan="3" style="color:var(--muted);">Aucun lien créé pour le moment.</td></tr>';
+      document.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => {
+        const item = history[Number(b.dataset.copy)];
+        copyText(item.short);
+      });
+    }
+    document.getElementById("btn-sh-create").onclick = () => {
+      let raw = document.getElementById("sh-url").value.trim();
+      if (!raw) return;
+      if (!/^https?:\/\//i.test(raw)) raw = "https://" + raw;
+      let u;
+      try { u = new URL(raw); } catch { toast("URL invalide."); return; }
+      const src = document.getElementById("sh-src").value.trim();
+      const med = document.getElementById("sh-med").value.trim();
+      const cmp = document.getElementById("sh-cmp").value.trim();
+      if (src) u.searchParams.set("utm_source", src);
+      if (med) u.searchParams.set("utm_medium", med);
+      if (cmp) u.searchParams.set("utm_campaign", cmp);
+      const dest = u.toString();
+      const shortUrl = window.location.origin + "/api/r?d=" + toBase64Url(dest);
+      document.getElementById("sh-link-text").textContent = shortUrl;
+      const testLink = document.getElementById("btn-sh-test");
+      testLink.href = shortUrl;
+      testLink.onclick = () => { history[0].clicks++; localStorage.setItem("oc_short_links", JSON.stringify(history)); render(); };
+      document.getElementById("sh-result").style.display = "block";
+      history.unshift({ dest, short: shortUrl, clicks: 0, at: new Date().toISOString() });
+      history = history.slice(0, 30);
+      localStorage.setItem("oc_short_links", JSON.stringify(history));
+      render();
+    };
+    document.getElementById("btn-sh-copy").onclick = () => copyText(document.getElementById("sh-link-text").textContent);
+    document.getElementById("btn-pro-sh").onclick = () => handleProClick("Shortener Pro");
+    render();
+  
+  </script>
+</body>
+</html>

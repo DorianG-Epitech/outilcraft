@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Générateur de README.md pour GitHub — OutilCraft</title>
+  <meta name="description" content="Créez un README.md propre et structuré pour vos dépôts GitHub avec badges shields.io, stack technique, installation, usage et licence." />
+  <link rel="canonical" href="https://outilcraft.vercel.app/readme-generator" />
+  <meta property="og:title" content="Générateur de README.md pour GitHub — OutilCraft" />
+  <meta property="og:description" content="Créez un README.md propre et structuré pour vos dépôts GitHub avec badges shields.io, stack technique, installation, usage et licence." />
+  <meta property="og:type" content="website" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Générateur de README.md pour GitHub — OutilCraft","description":"Créez un README.md propre et structuré pour vos dépôts GitHub avec badges shields.io, stack technique, installation, usage et licence.","url":"https://outilcraft.vercel.app/readme-generator","applicationCategory":"UtilitiesApplication","operatingSystem":"All","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container">
+    
+    <div class="hero">
+      <span class="badge">Idée 63 · Outil développeur</span>
+      <h1>Générateur de README GitHub</h1>
+      <p>Construisez un README professionnel en 30 secondes avec badges shields.io, sections activables et export direct en <code>README.md</code>.</p>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="row" style="margin-bottom:12px;">
+          <button class="btn btn-secondary btn-sm" data-preset="saas">Preset SaaS</button>
+          <button class="btn btn-secondary btn-sm" data-preset="cli">Preset CLI</button>
+          <button class="btn btn-secondary btn-sm" data-preset="lib">Preset Lib</button>
+        </div>
+        <div class="field"><label>Nom du projet</label><input type="text" id="rm-name" value="MonSuperProjet" /></div>
+        <div class="field"><label>Description courte</label><input type="text" id="rm-desc" value="Un outil rapide et open-source pour automatiser votre workflow." /></div>
+        <div class="row">
+          <div class="field"><label>Dépôt GitHub (user/repo)</label><input type="text" id="rm-repo" value="utilisateur/mon-super-projet" /></div>
+          <div class="field"><label>Licence</label><select id="rm-lic"><option>MIT</option><option>Apache-2.0</option><option>GPL-3.0</option><option>ISC</option></select></div>
+        </div>
+        <div class="field"><label>Stack technique (séparée par virgules)</label><input type="text" id="rm-stack" value="TypeScript, Node.js, Next.js, Vercel" /></div>
+        <div class="field"><label>Fonctionnalités (une par ligne)</label><textarea id="rm-feats" style="min-height:80px;">Rapide et sans dépendance lourde
+100 % typé TypeScript
+Déploiement en un clic</textarea></div>
+        <div class="field"><label>Commande d'installation</label><input type="text" id="rm-install" value="npm install && npm run dev" /></div>
+        <div class="field"><label>Exemple d'utilisation</label><textarea id="rm-usage" style="min-height:70px;">npx mon-super-projet --init</textarea></div>
+        <div class="row">
+          <button class="btn" id="btn-rm-copy">Copier le Markdown</button>
+          <button class="btn btn-secondary" id="btn-rm-dl">Télécharger README.md</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Aperçu Markdown brut</h3>
+        <pre class="output-box" id="rm-out" style="min-height:460px;"></pre>
+      </div>
+    </div>
+  
+  </main>
+  <footer id="site-footer"></footer>
+  <script type="module">
+    import { initLayout, toast, copyText, downloadBlob, createZipBlob, handleProClick } from "/assets/common.js";
+    window.__oc = { toast, copyText, downloadBlob, createZipBlob, handleProClick };
+    initLayout("/readme-generator");
+    
+    const { copyText, downloadBlob } = window.__oc;
+    const PRESETS = {
+      saas: { name: "CloudPulse SaaS", desc: "Tableau de bord SaaS temps réel pour équipes produit.", stack: "Next.js, TypeScript, Tailwind, PostgreSQL", install: "npm install && npm run dev", usage: "Ouvrez http://localhost:3000" },
+      cli: { name: "fast-cli", desc: "Utilitaire CLI ultra-rapide pour formater et vérifier vos projets.", stack: "Node.js, TypeScript", install: "npm i -g fast-cli", usage: "fast-cli check ./src" },
+      lib: { name: "tiny-utils", desc: "Bibliothèque TypeScript zéro-dépendance (< 2 Ko gzip).", stack: "TypeScript, Vitest", install: "npm install tiny-utils", usage: "import { slugify } from 'tiny-utils';\nconsole.log(slugify('Bonjour Monde'));" }
+    };
+    function build() {
+      const name = document.getElementById("rm-name").value.trim();
+      const desc = document.getElementById("rm-desc").value.trim();
+      const repo = document.getElementById("rm-repo").value.trim();
+      const lic = document.getElementById("rm-lic").value;
+      const stack = document.getElementById("rm-stack").value.split(",").map(s => s.trim()).filter(Boolean);
+      const feats = document.getElementById("rm-feats").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const install = document.getElementById("rm-install").value.trim();
+      const usage = document.getElementById("rm-usage").value.trim();
+
+      const badges = [
+        `![License](https://img.shields.io/badge/license-${encodeURIComponent(lic)}-blue.svg)`,
+        repo ? `![Stars](https://img.shields.io/github/stars/${repo}?style=social)` : ""
+      ].filter(Boolean).join(" ");
+
+      const md = [
+        `# ${name}`,
+        "",
+        badges,
+        "",
+        `> ${desc}`,
+        "",
+        "## Fonctionnalités",
+        "",
+        ...feats.map(f => `- ${f}`),
+        "",
+        "## Stack technique",
+        "",
+        stack.map(s => `\`${s}\``).join(" · "),
+        "",
+        "## Installation",
+        "",
+        "```bash",
+        install,
+        "```",
+        "",
+        "## Utilisation",
+        "",
+        "```bash",
+        usage,
+        "```",
+        "",
+        "## Contribution",
+        "",
+        "Les Pull Requests sont les bienvenues. Pour tout changement majeur, ouvrez d'abord une issue.",
+        "",
+        "## Licence",
+        "",
+        `Distribué sous licence **${lic}**. Voir `LICENSE` pour plus d'informations.`
+      ].join("\n");
+      document.getElementById("rm-out").textContent = md;
+    }
+    document.querySelectorAll("input,textarea,select").forEach(el => { el.oninput = build; el.onchange = build; });
+    document.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => {
+      const p = PRESETS[b.dataset.preset];
+      document.getElementById("rm-name").value = p.name;
+      document.getElementById("rm-desc").value = p.desc;
+      document.getElementById("rm-stack").value = p.stack;
+      document.getElementById("rm-install").value = p.install;
+      document.getElementById("rm-usage").value = p.usage;
+      build();
+    });
+    document.getElementById("btn-rm-copy").onclick = () => copyText(document.getElementById("rm-out").textContent);
+    document.getElementById("btn-rm-dl").onclick = () => downloadBlob("README.md", document.getElementById("rm-out").textContent, "text/markdown");
+    build();
+  
+  </script>
+</body>
+</html>

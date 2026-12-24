@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Résumés de vidéos YouTube gratuit (Extractif & Points clés) — OutilCraft</title>
+  <meta name="description" content="Récupérez les métadonnées et sous-titres d'une vidéo YouTube ou collez une transcription pour obtenir un résumé structuré par points clés sans clé API payante." />
+  <link rel="canonical" href="https://outilcraft.vercel.app/resume-youtube" />
+  <meta property="og:title" content="Résumés de vidéos YouTube gratuit (Extractif & Points clés) — OutilCraft" />
+  <meta property="og:description" content="Récupérez les métadonnées et sous-titres d'une vidéo YouTube ou collez une transcription pour obtenir un résumé structuré par points clés sans clé API payante." />
+  <meta property="og:type" content="website" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Résumés de vidéos YouTube gratuit (Extractif & Points clés) — OutilCraft","description":"Récupérez les métadonnées et sous-titres d'une vidéo YouTube ou collez une transcription pour obtenir un résumé structuré par points clés sans clé API payante.","url":"https://outilcraft.vercel.app/resume-youtube","applicationCategory":"UtilitiesApplication","operatingSystem":"All","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container">
+    
+    <div class="hero">
+      <span class="badge">Idée 65 · Résumé extractif gratuit</span>
+      <h1>Résumés de vidéos YouTube</h1>
+      <p>Collez un lien YouTube pour charger ses infos et sous-titres publics (ou collez directement la transcription) et obtenez instantanément les phrases clés et mots-clés.</p>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:14px;">
+        <input type="url" id="yt-url" placeholder="https://www.youtube.com/watch?v=..." style="flex:3;" />
+        <button class="btn" id="btn-yt-fetch">Charger la vidéo</button>
+      </div>
+      <div id="yt-meta" style="display:none;gap:14px;align-items:center;margin-bottom:16px;padding:12px;background:var(--surface-2);border-radius:10px;">
+        <img id="yt-thumb" alt="Miniature" style="width:140px;border-radius:8px;" />
+        <div>
+          <strong id="yt-title"></strong>
+          <div id="yt-author" style="font-size:0.86rem;color:var(--muted);"></div>
+          <div id="yt-cap-status" class="badge" style="margin-top:6px;"></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Transcription (chargée automatiquement si disponible, ou collez-la ici)</label>
+        <textarea id="yt-transcript" placeholder="Collez la transcription d'une vidéo YouTube ici..."></textarea>
+      </div>
+      <div class="row" style="margin-bottom:14px;">
+        <div class="field" style="margin:0;"><label>Nombre de points clés</label><select id="yt-n"><option value="5">5 points</option><option value="8" selected>8 points</option><option value="12">12 points</option></select></div>
+        <button class="btn" id="btn-yt-sum">Générer le résumé</button>
+        <button class="btn btn-secondary" id="btn-yt-copy">Copier le résumé</button>
+      </div>
+
+      <div id="yt-summary-wrap" style="display:none;">
+        <h3>Points clés extraits</h3>
+        <div class="output-box" id="yt-summary"></div>
+      </div>
+
+      <div class="disclaimer" style="margin-top:16px;">
+        <strong>Note :</strong> Ce résumé utilise un algorithme extractif (scoring de fréquence des termes) 100 % gratuit sans clé LLM payante. Si YouTube restreint l'accès automatique aux sous-titres sur une vidéo, ouvrez la transcription sur YouTube (<em>Afficher la transcription</em>) et collez-la ci-dessus.
+      </div>
+    </div>
+  
+  </main>
+  <footer id="site-footer"></footer>
+  <script type="module">
+    import { initLayout, toast, copyText, downloadBlob, createZipBlob, handleProClick } from "/assets/common.js";
+    window.__oc = { toast, copyText, downloadBlob, createZipBlob, handleProClick };
+    initLayout("/resume-youtube");
+    
+    const { copyText, toast } = window.__oc;
+    const STOP = new Set(["le","la","les","de","des","du","un","une","et","est","en","à","au","aux","que","qui","dans","pour","pas","sur","ce","se","ne","plus","par","avec","tout","faire","son","sa","ses","the","and","for","that","with","this","from","are","was","have","you","your","not","but","can"]);
+
+    document.getElementById("btn-yt-fetch").onclick = async () => {
+      const url = document.getElementById("yt-url").value.trim();
+      if (!url) return;
+      toast("Chargement des infos YouTube...");
+      try {
+        const res = await fetch("/api/youtube?url=" + encodeURIComponent(url));
+        const d = await res.json();
+        if (d.error) { toast(d.error); return; }
+        document.getElementById("yt-meta").style.display = "flex";
+        document.getElementById("yt-thumb").src = d.thumbnail || "";
+        document.getElementById("yt-title").textContent = d.title || d.videoId;
+        document.getElementById("yt-author").textContent = d.author ? "Chaîne : " + d.author : "";
+        document.getElementById("yt-cap-status").textContent = d.transcript ? "Sous-titres chargés (" + d.captionSource + ")" : "Sous-titres auto indisponibles — collez la transcription";
+        if (d.transcript) {
+          document.getElementById("yt-transcript").value = d.transcript;
+          summarize();
+        }
+      } catch (e) {
+        toast("Erreur réseau : " + e.message);
+      }
+    };
+
+    function summarize() {
+      const raw = document.getElementById("yt-transcript").value.trim();
+      if (!raw) { toast("Collez d'abord une transcription."); return; }
+      const n = Number(document.getElementById("yt-n").value) || 8;
+      const lines = raw.split(/(?<=[.!?])\s+|\r?\n/).map(s => s.trim()).filter(s => s.length > 25);
+      const freq = new Map();
+      for (const s of lines) {
+        for (const w of s.toLowerCase().replace(/[^a-zà-ÿ0-9\s]/gi, " ").split(/\s+/)) {
+          if (w.length > 3 && !STOP.has(w)) freq.set(w, (freq.get(w) || 0) + 1);
+        }
+      }
+      const scored = lines.map((s, idx) => {
+        const words = s.toLowerCase().replace(/[^a-zà-ÿ0-9\s]/gi, " ").split(/\s+/);
+        let score = 0;
+        for (const w of words) score += freq.get(w) || 0;
+        return { idx, s, score: score / Math.sqrt(words.length + 1) };
+      });
+      const top = scored.sort((a,b) => b.score - a.score).slice(0, n).sort((a,b) => a.idx - b.idx);
+      const keywords = [...freq.entries()].sort((a,b) => b[1] - a[1]).slice(0, 8).map(e => e[0]);
+      const title = document.getElementById("yt-title").textContent;
+      const out = (title ? `# ${title}\n\n` : "") +
+        `Mots-clés : ${keywords.join(", ")}\n\n` +
+        top.map((t, i) => `${i+1}. ${t.s}`).join("\n\n");
+      document.getElementById("yt-summary").textContent = out;
+      document.getElementById("yt-summary-wrap").style.display = "block";
+    }
+    document.getElementById("btn-yt-sum").onclick = summarize;
+    document.getElementById("btn-yt-copy").onclick = () => copyText(document.getElementById("yt-summary").textContent);
+  
+  </script>
+</body>
+</html>

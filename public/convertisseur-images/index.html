@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Convertisseur d'images en masse (WebP, PNG, JPEG + ZIP) — OutilCraft</title>
+  <meta name="description" content="Convertissez, redimensionnez et compressez des dizaines d'images directement dans votre navigateur (0 upload serveur) et téléchargez tout en un ZIP." />
+  <link rel="canonical" href="https://outilcraft.vercel.app/convertisseur-images" />
+  <meta property="og:title" content="Convertisseur d'images en masse (WebP, PNG, JPEG + ZIP) — OutilCraft" />
+  <meta property="og:description" content="Convertissez, redimensionnez et compressez des dizaines d'images directement dans votre navigateur (0 upload serveur) et téléchargez tout en un ZIP." />
+  <meta property="og:type" content="website" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Convertisseur d'images en masse (WebP, PNG, JPEG + ZIP) — OutilCraft","description":"Convertissez, redimensionnez et compressez des dizaines d'images directement dans votre navigateur (0 upload serveur) et téléchargez tout en un ZIP.","url":"https://outilcraft.vercel.app/convertisseur-images","applicationCategory":"UtilitiesApplication","operatingSystem":"All","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container">
+    
+    <div class="hero">
+      <span class="badge badge-green">Idée 68 · 100 % local · Export ZIP</span>
+      <h1>Conversion d'images en masse</h1>
+      <p>Déposez vos images (PNG, JPEG, WebP, GIF) : conversion, compression et redimensionnement instantanés sur votre appareil, sans aucun envoi serveur.</p>
+    </div>
+
+    <div class="ad-slot" data-ad-slot="img-top">Espace publicitaire AdSense / Ezoic</div>
+
+    <div class="card">
+      <div class="row">
+        <div class="field"><label>Sélectionner des images (multiple)</label><input type="file" id="img-files" accept="image/*" multiple /></div>
+        <div class="field"><label>Format cible</label><select id="img-fmt"><option value="image/webp">WebP (recommandé)</option><option value="image/jpeg">JPEG</option><option value="image/png">PNG</option></select></div>
+        <div class="field"><label>Qualité : <span id="img-q-v">82</span> %</label><input type="range" id="img-q" min="10" max="100" value="82" /></div>
+        <div class="field"><label>Largeur max (px, 0 = auto)</label><input type="number" id="img-maxw" value="0" min="0" step="100" /></div>
+      </div>
+
+      <div class="row" style="margin-bottom:16px;">
+        <button class="btn" id="btn-img-run">Convertir toutes les images</button>
+        <button class="btn btn-secondary" id="btn-img-zip" disabled>Tout télécharger (.zip)</button>
+      </div>
+
+      <div id="img-summary" style="font-size:0.88rem;color:var(--muted);margin-bottom:10px;"></div>
+      <table>
+        <thead><tr><th>Fichier</th><th>Avant</th><th>Après</th><th>Gain</th><th>Télécharger</th></tr></thead>
+        <tbody id="img-tbody"></tbody>
+      </table>
+    </div>
+  
+  </main>
+  <footer id="site-footer"></footer>
+  <script type="module">
+    import { initLayout, toast, copyText, downloadBlob, createZipBlob, handleProClick } from "/assets/common.js";
+    window.__oc = { toast, copyText, downloadBlob, createZipBlob, handleProClick };
+    initLayout("/convertisseur-images");
+    
+    const { downloadBlob, createZipBlob, toast } = window.__oc;
+    let converted = [];
+    document.getElementById("img-q").oninput = e => document.getElementById("img-q-v").textContent = e.target.value;
+
+    async function convertFile(file, mime, quality, maxW) {
+      const bitmap = await createImageBitmap(file);
+      let w = bitmap.width, h = bitmap.height;
+      if (maxW > 0 && w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+      const canvas = document.createElement("canvas");
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      if (mime === "image/jpeg") { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h); }
+      ctx.drawImage(bitmap, 0, 0, w, h);
+      const blob = await new Promise(res => canvas.toBlob(res, mime, quality));
+      const ext = mime === "image/webp" ? "webp" : mime === "image/jpeg" ? "jpg" : "png";
+      const outName = file.name.replace(/\.[^.]+$/, "") + "." + ext;
+      return { origName: file.name, outName, origSize: file.size, newSize: blob.size, blob };
+    }
+
+    document.getElementById("btn-img-run").onclick = async () => {
+      const files = Array.from(document.getElementById("img-files").files || []);
+      if (!files.length) { toast("Sélectionnez au moins une image."); return; }
+      const mime = document.getElementById("img-fmt").value;
+      const quality = Number(document.getElementById("img-q").value) / 100;
+      const maxW = Number(document.getElementById("img-maxw").value) || 0;
+      converted = [];
+      document.getElementById("img-summary").textContent = "Conversion en cours...";
+      for (const f of files) {
+        try { converted.push(await convertFile(f, mime, quality, maxW)); }
+        catch (err) { toast("Erreur sur " + f.name); }
+      }
+      const totalOrig = converted.reduce((a,c) => a + c.origSize, 0);
+      const totalNew = converted.reduce((a,c) => a + c.newSize, 0);
+      const gain = totalOrig ? ((1 - totalNew / totalOrig) * 100).toFixed(1) : "0";
+      document.getElementById("img-summary").textContent = `${converted.length} image(s) convertie(s) — Gain total : ${gain} % (${(totalOrig/1024).toFixed(1)} Ko → ${(totalNew/1024).toFixed(1)} Ko).`;
+      document.getElementById("img-tbody").innerHTML = converted.map((c, i) => {
+        const g = ((1 - c.newSize / c.origSize) * 100).toFixed(1);
+        return `<tr>
+          <td><strong>${c.outName}</strong></td>
+          <td>${(c.origSize/1024).toFixed(1)} Ko</td>
+          <td>${(c.newSize/1024).toFixed(1)} Ko</td>
+          <td><span class="badge ${Number(g)>=0?'badge-green':'badge-amber'}">${g} %</span></td>
+          <td><button class="btn btn-secondary btn-sm" data-dl="${i}">Télécharger</button></td>
+        </tr>`;
+      }).join("");
+      document.querySelectorAll("[data-dl]").forEach(b => b.onclick = () => {
+        const c = converted[Number(b.dataset.dl)];
+        downloadBlob(c.outName, c.blob, c.blob.type);
+      });
+      document.getElementById("btn-img-zip").disabled = converted.length === 0;
+    };
+
+    document.getElementById("btn-img-zip").onclick = async () => {
+      const entries = [];
+      for (const c of converted) entries.push({ name: c.outName, data: new Uint8Array(await c.blob.arrayBuffer()) });
+      downloadBlob("images-converties.zip", createZipBlob(entries), "application/zip");
+    };
+  
+  </script>
+</body>
+</html>

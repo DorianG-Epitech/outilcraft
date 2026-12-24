@@ -1,0 +1,7 @@
+{
+  "name": "outilcraft",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "OutilCraft — Suite d'outils web gratuits, rapides et respectueux de la vie privée (100% navigateur)."
+}

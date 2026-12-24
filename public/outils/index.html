@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Boîte à outils web gratuits (Convertisseurs & Compresseurs) — OutilCraft</title>
+  <meta name="description" content="Formateur JSON, Base64, convertisseur d'unités, générateur de mots de passe/UUID, outils texte, couleurs WCAG et compression Gzip 100 % navigateur." />
+  <link rel="canonical" href="https://outilcraft.vercel.app/outils" />
+  <meta property="og:title" content="Boîte à outils web gratuits (Convertisseurs & Compresseurs) — OutilCraft" />
+  <meta property="og:description" content="Formateur JSON, Base64, convertisseur d'unités, générateur de mots de passe/UUID, outils texte, couleurs WCAG et compression Gzip 100 % navigateur." />
+  <meta property="og:type" content="website" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Boîte à outils web gratuits (Convertisseurs & Compresseurs) — OutilCraft","description":"Formateur JSON, Base64, convertisseur d'unités, générateur de mots de passe/UUID, outils texte, couleurs WCAG et compression Gzip 100 % navigateur.","url":"https://outilcraft.vercel.app/outils","applicationCategory":"UtilitiesApplication","operatingSystem":"All","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container">
+    
+    <div class="hero">
+      <span class="badge">Idée 57 · 100 % client-side</span>
+      <h1>Boîte à outils gratuits</h1>
+      <p>Tous vos utilitaires quotidiens exécutés localement dans votre navigateur, sans envoi de données sur un serveur.</p>
+    </div>
+    <div class="ad-slot" data-ad-slot="outils-top">Espace publicitaire AdSense / Ezoic</div>
+
+    <div class="card">
+      <div class="tabs" id="tool-tabs">
+        <button class="tab-btn active" data-tab="json">JSON</button>
+        <button class="tab-btn" data-tab="base64">Base64</button>
+        <button class="tab-btn" data-tab="units">Unités</button>
+        <button class="tab-btn" data-tab="pass">Mot de passe &amp; UUID</button>
+        <button class="tab-btn" data-tab="text">Texte</button>
+        <button class="tab-btn" data-tab="color">Couleurs &amp; WCAG</button>
+        <button class="tab-btn" data-tab="gzip">Compresseur Gzip</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-json">
+        <div class="field"><label for="json-in">JSON d'entrée</label><textarea id="json-in">{"projet":"OutilCraft","outils":["JSON","Base64","Gzip"],"gratuit":true}</textarea></div>
+        <div class="row" style="margin-bottom:12px;">
+          <button class="btn" id="btn-json-fmt">Formater (2 espaces)</button>
+          <button class="btn btn-secondary" id="btn-json-min">Minifier</button>
+          <button class="btn btn-secondary" id="btn-json-copy">Copier</button>
+        </div>
+        <pre class="output-box" id="json-out"></pre>
+      </div>
+
+      <div class="tab-panel" id="tab-base64">
+        <div class="field"><label for="b64-in">Texte ou Base64</label><textarea id="b64-in" placeholder="Saisissez un texte ou une chaîne Base64..."></textarea></div>
+        <div class="row" style="margin-bottom:12px;">
+          <button class="btn" id="btn-b64-enc">Encoder en Base64</button>
+          <button class="btn btn-secondary" id="btn-b64-dec">Décoder du Base64</button>
+          <button class="btn btn-secondary" id="btn-b64-copy">Copier</button>
+        </div>
+        <pre class="output-box" id="b64-out"></pre>
+      </div>
+
+      <div class="tab-panel" id="tab-units">
+        <div class="row">
+          <div class="field"><label>Catégorie</label><select id="u-cat"><option value="len">Longueur</option><option value="mass">Masse</option><option value="temp">Température</option><option value="data">Données numériques</option></select></div>
+          <div class="field"><label>Valeur</label><input type="number" id="u-val" value="100" step="any" /></div>
+          <div class="field"><label>De</label><select id="u-from"></select></div>
+          <div class="field"><label>Vers</label><select id="u-to"></select></div>
+        </div>
+        <div class="kpi-grid"><div class="kpi"><div class="kpi-label">Résultat</div><div class="kpi-val" id="u-res">—</div></div></div>
+      </div>
+
+      <div class="tab-panel" id="tab-pass">
+        <div class="row">
+          <div class="field"><label>Longueur : <span id="pw-len-v">20</span></label><input type="range" id="pw-len" min="8" max="64" value="20" /></div>
+          <div class="field"><label><input type="checkbox" id="pw-sym" checked /> Symboles (!@#$...)</label></div>
+        </div>
+        <div class="row" style="margin-bottom:12px;">
+          <button class="btn" id="btn-pw-gen">Générer mot de passe</button>
+          <button class="btn btn-secondary" id="btn-uuid-gen">Générer 5 UUID v4</button>
+          <button class="btn btn-secondary" id="btn-pw-copy">Copier</button>
+        </div>
+        <pre class="output-box" id="pw-out"></pre>
+      </div>
+
+      <div class="tab-panel" id="tab-text">
+        <div class="field"><label for="txt-in">Votre texte</label><textarea id="txt-in" placeholder="Collez votre texte ici..."></textarea></div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-label">Mots</div><div class="kpi-val" id="t-words">0</div></div>
+          <div class="kpi"><div class="kpi-label">Caractères</div><div class="kpi-val" id="t-chars">0</div></div>
+          <div class="kpi"><div class="kpi-label">Lignes</div><div class="kpi-val" id="t-lines">0</div></div>
+          <div class="kpi"><div class="kpi-label">Temps lecture</div><div class="kpi-val" id="t-read">0 min</div></div>
+        </div>
+        <div class="row">
+          <button class="btn btn-secondary btn-sm" id="t-upper">MAJUSCULES</button>
+          <button class="btn btn-secondary btn-sm" id="t-lower">minuscules</button>
+          <button class="btn btn-secondary btn-sm" id="t-slug">slug-url</button>
+          <button class="btn btn-secondary btn-sm" id="t-dedup">Dédupliquer lignes</button>
+          <button class="btn btn-sm" id="t-copy">Copier</button>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-color">
+        <div class="row">
+          <div class="field"><label>Couleur texte (HEX)</label><input type="text" id="c-fg" value="#0f172a" /></div>
+          <div class="field"><label>Couleur fond (HEX)</label><input type="text" id="c-bg" value="#ffffff" /></div>
+        </div>
+        <div id="c-preview" style="padding:20px;border-radius:10px;border:1px solid var(--border);margin-bottom:12px;font-weight:700;font-size:1.1rem;">Aperçu du contraste WCAG AA / AAA</div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-label">RGB</div><div class="kpi-val" id="c-rgb" style="font-size:1rem;">—</div></div>
+          <div class="kpi"><div class="kpi-label">HSL</div><div class="kpi-val" id="c-hsl" style="font-size:1rem;">—</div></div>
+          <div class="kpi"><div class="kpi-label">Contraste</div><div class="kpi-val" id="c-ratio">—</div></div>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-gzip">
+        <div class="field"><label>Texte ou fichier à compresser en .gz</label><textarea id="gz-in" placeholder="Collez un gros texte (JSON, CSV, logs) pour mesurer le gain Gzip..."></textarea></div>
+        <div class="field"><input type="file" id="gz-file" /></div>
+        <div class="row" style="margin-bottom:12px;">
+          <button class="btn" id="btn-gz-run">Compresser en .gz</button>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-label">Taille initiale</div><div class="kpi-val" id="gz-orig">—</div></div>
+          <div class="kpi"><div class="kpi-label">Taille Gzip</div><div class="kpi-val" id="gz-comp">—</div></div>
+          <div class="kpi"><div class="kpi-label">Gain</div><div class="kpi-val" id="gz-gain">—</div></div>
+        </div>
+      </div>
+    </div>
+  
+  </main>
+  <footer id="site-footer"></footer>
+  <script type="module">
+    import { initLayout, toast, copyText, downloadBlob, createZipBlob, handleProClick } from "/assets/common.js";
+    window.__oc = { toast, copyText, downloadBlob, createZipBlob, handleProClick };
+    initLayout("/outils");
+    
+    const { copyText, downloadBlob, toast } = window.__oc;
+    document.querySelectorAll("#tool-tabs .tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#tool-tabs .tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    const jsonIn = document.getElementById("json-in"), jsonOut = document.getElementById("json-out");
+    function fmtJson(spaces) {
+      try { jsonOut.textContent = JSON.stringify(JSON.parse(jsonIn.value), null, spaces); }
+      catch (e) { jsonOut.textContent = "Erreur JSON : " + e.message; }
+    }
+    document.getElementById("btn-json-fmt").onclick = () => fmtJson(2);
+    document.getElementById("btn-json-min").onclick = () => fmtJson(0);
+    document.getElementById("btn-json-copy").onclick = () => copyText(jsonOut.textContent);
+    fmtJson(2);
+
+    const b64In = document.getElementById("b64-in"), b64Out = document.getElementById("b64-out");
+    document.getElementById("btn-b64-enc").onclick = () => {
+      try { b64Out.textContent = btoa(unescape(encodeURIComponent(b64In.value))); }
+      catch (e) { b64Out.textContent = "Erreur : " + e.message; }
+    };
+    document.getElementById("btn-b64-dec").onclick = () => {
+      try { b64Out.textContent = decodeURIComponent(escape(atob(b64In.value.trim()))); }
+      catch (e) { b64Out.textContent = "Erreur Base64 : " + e.message; }
+    };
+    document.getElementById("btn-b64-copy").onclick = () => copyText(b64Out.textContent);
+
+    const UNITS = {
+      len: { m: 1, km: 1000, cm: 0.01, mm: 0.001, mi: 1609.344, ft: 0.3048, in: 0.0254 },
+      mass: { kg: 1, g: 0.001, mg: 1e-6, lb: 0.45359237, oz: 0.0283495 },
+      data: { B: 1, KB: 1024, MB: 1048576, GB: 1073741824, TB: 1099511627776 },
+      temp: { C: 1, F: 1, K: 1 }
+    };
+    const uCat = document.getElementById("u-cat"), uFrom = document.getElementById("u-from"), uTo = document.getElementById("u-to"), uVal = document.getElementById("u-val"), uRes = document.getElementById("u-res");
+    function populateUnits() {
+      const keys = Object.keys(UNITS[uCat.value]);
+      uFrom.innerHTML = keys.map(k => `<option>${k}</option>`).join("");
+      uTo.innerHTML = keys.map((k, i) => `<option ${i===1?"selected":""}>${k}</option>`).join("");
+      calcUnit();
+    }
+    function calcUnit() {
+      const v = parseFloat(uVal.value);
+      if (isNaN(v)) { uRes.textContent = "—"; return; }
+      const c = uCat.value, f = uFrom.value, t = uTo.value;
+      let out = v;
+      if (c === "temp") {
+        let cel = f === "C" ? v : f === "F" ? (v - 32) * 5/9 : v - 273.15;
+        out = t === "C" ? cel : t === "F" ? cel * 9/5 + 32 : cel + 273.15;
+      } else {
+        out = v * UNITS[c][f] / UNITS[c][t];
+      }
+      uRes.textContent = Number(out.toPrecision(8)) + " " + t;
+    }
+    uCat.onchange = populateUnits;
+    [uFrom, uTo, uVal].forEach(el => el.oninput = calcUnit);
+    populateUnits();
+
+    const pwLen = document.getElementById("pw-len"), pwOut = document.getElementById("pw-out");
+    pwLen.oninput = () => document.getElementById("pw-len-v").textContent = pwLen.value;
+    function genPw() {
+      const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789" + (document.getElementById("pw-sym").checked ? "!@#$%^&*()-_=+[]{}?" : "");
+      const arr = new Uint32Array(Number(pwLen.value));
+      crypto.getRandomValues(arr);
+      pwOut.textContent = Array.from(arr, x => chars[x % chars.length]).join("");
+    }
+    document.getElementById("btn-pw-gen").onclick = genPw;
+    document.getElementById("btn-uuid-gen").onclick = () => {
+      pwOut.textContent = Array.from({ length: 5 }, () => crypto.randomUUID()).join("\n");
+    };
+    document.getElementById("btn-pw-copy").onclick = () => copyText(pwOut.textContent);
+    genPw();
+
+    const txtIn = document.getElementById("txt-in");
+    function updateTextStats() {
+      const s = txtIn.value;
+      const w = s.trim() ? s.trim().split(/\s+/).length : 0;
+      document.getElementById("t-words").textContent = w;
+      document.getElementById("t-chars").textContent = s.length;
+      document.getElementById("t-lines").textContent = s ? s.split(/\r?\n/).length : 0;
+      document.getElementById("t-read").textContent = Math.max(1, Math.ceil(w / 200)) + " min";
+    }
+    txtIn.oninput = updateTextStats;
+    document.getElementById("t-upper").onclick = () => { txtIn.value = txtIn.value.toUpperCase(); updateTextStats(); };
+    document.getElementById("t-lower").onclick = () => { txtIn.value = txtIn.value.toLowerCase(); updateTextStats(); };
+    document.getElementById("t-slug").onclick = () => {
+      txtIn.value = txtIn.value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      updateTextStats();
+    };
+    document.getElementById("t-dedup").onclick = () => {
+      txtIn.value = [...new Set(txtIn.value.split(/\r?\n/))].join("\n");
+      updateTextStats();
+    };
+    document.getElementById("t-copy").onclick = () => copyText(txtIn.value);
+
+    function hexToRgb(h) {
+      const m = h.replace("#","").match(/^([0-9a-f]{6})$/i);
+      if (!m) return null;
+      const n = parseInt(m[1], 16);
+      return [(n>>16)&255, (n>>8)&255, n&255];
+    }
+    function lum([r,g,b]) {
+      return [r,g,b].map(v => { v /= 255; return v <= 0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4); })
+        .reduce((a,v,i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+    }
+    function rgbToHsl(r,g,b) {
+      r/=255; g/=255; b/=255;
+      const max = Math.max(r,g,b), min = Math.min(r,g,b);
+      let h=0, s=0, l=(max+min)/2;
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d/(2-max-min) : d/(max+min);
+        h = max===r ? (g-b)/d+(g<b?6:0) : max===g ? (b-r)/d+2 : (r-g)/d+4;
+        h = Math.round(h*60);
+      }
+      return `hsl(${h}, ${Math.round(s*100)}%, ${Math.round(l*100)}%)`;
+    }
+    function updateColor() {
+      const fg = hexToRgb(document.getElementById("c-fg").value.trim());
+      const bg = hexToRgb(document.getElementById("c-bg").value.trim());
+      if (!fg || !bg) return;
+      const prev = document.getElementById("c-preview");
+      prev.style.color = document.getElementById("c-fg").value;
+      prev.style.background = document.getElementById("c-bg").value;
+      document.getElementById("c-rgb").textContent = `rgb(${fg.join(", ")})`;
+      document.getElementById("c-hsl").textContent = rgbToHsl(...fg);
+      const l1 = lum(fg), l2 = lum(bg);
+      const ratio = ((Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05)).toFixed(2);
+      const grade = ratio >= 7 ? "AAA" : ratio >= 4.5 ? "AA" : "Insuffisant";
+      document.getElementById("c-ratio").textContent = `${ratio}:1 (${grade})`;
+    }
+    document.getElementById("c-fg").oninput = updateColor;
+    document.getElementById("c-bg").oninput = updateColor;
+    updateColor();
+
+    document.getElementById("btn-gz-run").onclick = async () => {
+      if (typeof CompressionStream === "undefined") { toast("CompressionStream non supporté par ce navigateur."); return; }
+      const fileInput = document.getElementById("gz-file");
+      let bytes, name = "texte.txt.gz";
+      if (fileInput.files[0]) {
+        bytes = new Uint8Array(await fileInput.files[0].arrayBuffer());
+        name = fileInput.files[0].name + ".gz";
+      } else {
+        bytes = new TextEncoder().encode(document.getElementById("gz-in").value);
+      }
+      if (!bytes.length) { toast("Ajoutez du texte ou un fichier."); return; }
+      const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream("gzip"));
+      const compBlob = await new Response(stream).blob();
+      document.getElementById("gz-orig").textContent = (bytes.length / 1024).toFixed(2) + " Ko";
+      document.getElementById("gz-comp").textContent = (compBlob.size / 1024).toFixed(2) + " Ko";
+      document.getElementById("gz-gain").textContent = ((1 - compBlob.size / bytes.length) * 100).toFixed(1) + " %";
+      downloadBlob(name, compBlob, "application/gzip");
+    };
+  
+  </script>
+</body>
+</html>

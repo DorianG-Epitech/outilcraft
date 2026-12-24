@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Générateur de factures gratuit (PDF, France & UE) — OutilCraft</title>
+  <meta name="description" content="Créez une facture conforme France (micro-entreprise art. 293 B du CGI ou TVA), ajoutez votre logo, IBAN et exportez en PDF sans inscription." />
+  <link rel="canonical" href="https://outilcraft.vercel.app/factures" />
+  <meta property="og:title" content="Générateur de factures gratuit (PDF, France & UE) — OutilCraft" />
+  <meta property="og:description" content="Créez une facture conforme France (micro-entreprise art. 293 B du CGI ou TVA), ajoutez votre logo, IBAN et exportez en PDF sans inscription." />
+  <meta property="og:type" content="website" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Générateur de factures gratuit (PDF, France & UE) — OutilCraft","description":"Créez une facture conforme France (micro-entreprise art. 293 B du CGI ou TVA), ajoutez votre logo, IBAN et exportez en PDF sans inscription.","url":"https://outilcraft.vercel.app/factures","applicationCategory":"UtilitiesApplication","operatingSystem":"All","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container">
+    
+    <div class="hero no-print">
+      <span class="badge badge-green">Idée 58 · Gratuit + Option Pro</span>
+      <h1>Générateur de factures PDF</h1>
+      <p>Créez des factures conformes (micro-entreprise ou société avec TVA), sauvegardées localement sur votre navigateur et prêtes à imprimer en PDF A4.</p>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card no-print">
+        <h2>1. Informations de la facture</h2>
+        <div class="row">
+          <div class="field"><label>N° de facture</label><input type="text" id="inv-num" value="FAC-2026-001" /></div>
+          <div class="field"><label>Date d'émission</label><input type="date" id="inv-date" value="2026-12-24" /></div>
+          <div class="field"><label>Échéance</label><input type="date" id="inv-due" value="2027-01-23" /></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>Émetteur (Nom / Entreprise)</label><input type="text" id="inv-from" value="Votre Nom / Entreprise" /></div>
+          <div class="field"><label>SIRET / NIF</label><input type="text" id="inv-siret" value="SIRET 123 456 789 00012" /></div>
+        </div>
+        <div class="field"><label>Adresse émetteur &amp; IBAN</label><textarea id="inv-from-addr" style="min-height:68px;">10 Rue de l'Exemple, 75001 Paris
+IBAN : FR76 3000 6000 0112 3456 7890 189</textarea></div>
+
+        <div class="row">
+          <div class="field"><label>Client (Nom / Société)</label><input type="text" id="inv-to" value="Client Exemple SAS" /></div>
+          <div class="field"><label>Devise</label><select id="inv-cur"><option value="€">EUR (€)</option><option value="$">USD ($)</option><option value="£">GBP (£)</option></select></div>
+        </div>
+        <div class="field"><label>Adresse client</label><textarea id="inv-to-addr" style="min-height:58px;">25 Avenue du Client, 69002 Lyon</textarea></div>
+
+        <div class="field">
+          <label><input type="checkbox" id="inv-micro" checked /> Micro-entreprise : TVA non applicable, art. 293 B du CGI</label>
+        </div>
+        <div class="field" id="tva-rate-wrap" style="display:none;">
+          <label>Taux de TVA (%)</label>
+          <select id="inv-tva"><option value="20">20 % (Normal FR)</option><option value="23">23 % (Normal PT)</option><option value="10">10 %</option><option value="5.5">5,5 %</option><option value="0">0 %</option></select>
+        </div>
+
+        <h3>Lignes de facturation</h3>
+        <div id="inv-lines"></div>
+        <button class="btn btn-secondary btn-sm" id="btn-add-line" style="margin:8px 0 16px;">+ Ajouter une ligne</button>
+
+        <div class="field"><label>Mentions / Conditions de règlement</label><textarea id="inv-notes" style="min-height:60px;">Paiement par virement sous 30 jours. En cas de retard, indemnité forfaitaire de recouvrement de 40 € (art. D.441-5 du Code de commerce).</textarea></div>
+
+        <div class="row">
+          <button class="btn" id="btn-print">Imprimer / Enregistrer PDF</button>
+          <button class="btn btn-secondary" id="btn-save">Sauvegarder brouillon</button>
+          <button class="btn btn-secondary" id="btn-json">Export JSON</button>
+        </div>
+      </div>
+
+      <div class="card" id="invoice-preview" style="background:#fff;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0f172a;padding-bottom:14px;margin-bottom:18px;">
+          <div>
+            <div style="font-size:1.3rem;font-weight:800;" id="p-from"></div>
+            <div style="font-size:0.84rem;color:#475569;" id="p-siret"></div>
+            <div style="font-size:0.84rem;color:#475569;white-space:pre-line;margin-top:4px;" id="p-from-addr"></div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:1.5rem;font-weight:900;color:#4f46e5;">FACTURE</div>
+            <div style="font-weight:700;" id="p-num"></div>
+            <div style="font-size:0.84rem;color:#475569;">Émise le <span id="p-date"></span></div>
+            <div style="font-size:0.84rem;color:#475569;">Échéance : <span id="p-due"></span></div>
+          </div>
+        </div>
+        <div style="background:#f8fafc;padding:12px;border-radius:8px;margin-bottom:18px;">
+          <div style="font-size:0.76rem;text-transform:uppercase;font-weight:700;color:#64748b;">Facturé à</div>
+          <div style="font-weight:700;" id="p-to"></div>
+          <div style="font-size:0.86rem;color:#475569;white-space:pre-line;" id="p-to-addr"></div>
+        </div>
+        <table>
+          <thead><tr><th>Description</th><th style="text-align:right;">Qté</th><th style="text-align:right;">P.U.</th><th style="text-align:right;">Total</th></tr></thead>
+          <tbody id="p-lines"></tbody>
+        </table>
+        <div style="margin-top:16px;text-align:right;font-size:0.95rem;">
+          <div>Sous-total HT : <strong id="p-ht"></strong></div>
+          <div id="p-tva-row">TVA : <strong id="p-tva-val"></strong></div>
+          <div style="font-size:1.25rem;font-weight:900;color:#0f172a;margin-top:6px;">Net à payer : <span id="p-ttc"></span></div>
+          <div id="p-micro-note" style="font-size:0.82rem;color:#475569;margin-top:4px;font-style:italic;">TVA non applicable, art. 293 B du CGI.</div>
+        </div>
+        <div style="margin-top:24px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:0.8rem;color:#475569;white-space:pre-line;" id="p-notes"></div>
+      </div>
+    </div>
+
+    <div class="pro-banner no-print">
+      <div>
+        <strong>OutilCraft Factures Pro (4,90 €/mois)</strong>
+        <p>Clients illimités, factures récurrentes, numérotation automatique cloud, envoi par e-mail et suppression du filigrane.</p>
+      </div>
+      <button class="btn" id="btn-pro-inv">Passer à Pro</button>
+    </div>
+  
+  </main>
+  <footer id="site-footer"></footer>
+  <script type="module">
+    import { initLayout, toast, copyText, downloadBlob, createZipBlob, handleProClick } from "/assets/common.js";
+    window.__oc = { toast, copyText, downloadBlob, createZipBlob, handleProClick };
+    initLayout("/factures");
+    
+    const { toast, downloadBlob, handleProClick } = window.__oc;
+    let lines = JSON.parse(localStorage.getItem("oc_inv_lines") || "null") || [
+      { desc: "Prestation de développement web", qty: 2, price: 350 },
+      { desc: "Intégration et mise en ligne", qty: 1, price: 150 }
+    ];
+    const linesWrap = document.getElementById("inv-lines");
+    function renderLineInputs() {
+      linesWrap.innerHTML = lines.map((l, i) => `
+        <div class="row" style="margin-bottom:8px;">
+          <input type="text" data-i="${i}" data-k="desc" value="${l.desc.replace(/"/g, "&quot;")}" placeholder="Description" style="flex:3;" />
+          <input type="number" data-i="${i}" data-k="qty" value="${l.qty}" step="any" style="flex:1;min-width:65px;" />
+          <input type="number" data-i="${i}" data-k="price" value="${l.price}" step="any" style="flex:1;min-width:80px;" />
+          <button class="btn btn-danger btn-sm" data-del="${i}" style="flex:0;">✕</button>
+        </div>`).join("");
+      linesWrap.querySelectorAll("input").forEach(inp => {
+        inp.oninput = () => {
+          const idx = Number(inp.dataset.i), k = inp.dataset.k;
+          lines[idx][k] = k === "desc" ? inp.value : parseFloat(inp.value) || 0;
+          updatePreview();
+        };
+      });
+      linesWrap.querySelectorAll("[data-del]").forEach(btn => {
+        btn.onclick = () => { lines.splice(Number(btn.dataset.del), 1); renderLineInputs(); updatePreview(); };
+      });
+    }
+    function updatePreview() {
+      const cur = document.getElementById("inv-cur").value;
+      const micro = document.getElementById("inv-micro").checked;
+      document.getElementById("tva-rate-wrap").style.display = micro ? "none" : "block";
+      document.getElementById("p-micro-note").style.display = micro ? "block" : "none";
+      document.getElementById("p-tva-row").style.display = micro ? "none" : "block";
+
+      ["num","date","due","from","siret","from-addr","to","to-addr","notes"].forEach(k => {
+        document.getElementById("p-" + k).textContent = document.getElementById("inv-" + k).value;
+      });
+      let ht = 0;
+      document.getElementById("p-lines").innerHTML = lines.map(l => {
+        const tot = (Number(l.qty)||0) * (Number(l.price)||0);
+        ht += tot;
+        return `<tr><td>${l.desc}</td><td style="text-align:right;">${l.qty}</td><td style="text-align:right;">${Number(l.price).toFixed(2)} ${cur}</td><td style="text-align:right;">${tot.toFixed(2)} ${cur}</td></tr>`;
+      }).join("");
+      const tvaRate = micro ? 0 : parseFloat(document.getElementById("inv-tva").value) || 0;
+      const tvaVal = ht * (tvaRate / 100);
+      document.getElementById("p-ht").textContent = ht.toFixed(2) + " " + cur;
+      document.getElementById("p-tva-val").textContent = tvaVal.toFixed(2) + " " + cur + ` (${tvaRate}%)`;
+      document.getElementById("p-ttc").textContent = (ht + tvaVal).toFixed(2) + " " + cur;
+    }
+    document.querySelectorAll("#inv-num,#inv-date,#inv-due,#inv-from,#inv-siret,#inv-from-addr,#inv-to,#inv-to-addr,#inv-notes,#inv-cur,#inv-micro,#inv-tva").forEach(el => {
+      el.oninput = updatePreview; el.onchange = updatePreview;
+    });
+    document.getElementById("btn-add-line").onclick = () => { lines.push({ desc: "Nouvelle prestation", qty: 1, price: 100 }); renderLineInputs(); updatePreview(); };
+    document.getElementById("btn-print").onclick = () => window.print();
+    document.getElementById("btn-save").onclick = () => { localStorage.setItem("oc_inv_lines", JSON.stringify(lines)); toast("Brouillon sauvegardé dans ce navigateur."); };
+    document.getElementById("btn-json").onclick = () => downloadBlob(document.getElementById("inv-num").value + ".json", JSON.stringify({ num: document.getElementById("inv-num").value, lines }, null, 2), "application/json");
+    document.getElementById("btn-pro-inv").onclick = () => handleProClick("Factures Pro");
+    renderLineInputs(); updatePreview();
+  
+  </script>
+</body>
+</html>

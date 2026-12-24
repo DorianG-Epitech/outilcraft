@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Générateur de lettres de motivation gratuit (FR & EN) — OutilCraft</title>
+  <meta name="description" content="Générez une lettre de motivation personnalisée et percutante (stage, alternance, CDI, tech) sans inscription ni clé API payante. Export PDF et Word." />
+  <link rel="canonical" href="https://outilcraft.vercel.app/lettre-motivation" />
+  <meta property="og:title" content="Générateur de lettres de motivation gratuit (FR & EN) — OutilCraft" />
+  <meta property="og:description" content="Générez une lettre de motivation personnalisée et percutante (stage, alternance, CDI, tech) sans inscription ni clé API payante. Export PDF et Word." />
+  <meta property="og:type" content="website" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Générateur de lettres de motivation gratuit (FR & EN) — OutilCraft","description":"Générez une lettre de motivation personnalisée et percutante (stage, alternance, CDI, tech) sans inscription ni clé API payante. Export PDF et Word.","url":"https://outilcraft.vercel.app/lettre-motivation","applicationCategory":"UtilitiesApplication","operatingSystem":"All","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container">
+    
+    <div class="hero no-print">
+      <span class="badge">Idée 64 · Fonctionne sans clé API payante</span>
+      <h1>Générateur de lettres de motivation</h1>
+      <p>Composez une lettre structurée et prête à envoyer en français ou en anglais. Modifiez librement le résultat puis imprimez en PDF ou exportez en fichier Word.</p>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card no-print">
+        <div class="row">
+          <div class="field"><label>Langue</label><select id="cl-lang"><option value="fr">Français</option><option value="en">English</option></select></div>
+          <div class="field"><label>Type de poste</label><select id="cl-type"><option value="stage">Stage / Alternance</option><option value="cdi">CDI / CDD</option><option value="spont">Candidature spontanée</option></select></div>
+          <div class="field"><label>Ton</label><select id="cl-tone"><option value="pro">Professionnel</option><option value="startup">Moderne / Startup</option><option value="direct">Concis &amp; Direct</option></select></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>Votre nom</label><input type="text" id="cl-me" value="Camille Martin" /></div>
+          <div class="field"><label>Ville</label><input type="text" id="cl-city" value="Paris" /></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>Poste visé</label><input type="text" id="cl-role" value="Développeur Full-Stack" /></div>
+          <div class="field"><label>Entreprise</label><input type="text" id="cl-company" value="Acme Tech" /></div>
+        </div>
+        <div class="field"><label>Compétences clés</label><input type="text" id="cl-skills" value="TypeScript, React, Node.js, SQL et travail en équipe Agile" /></div>
+        <div class="field"><label>Réalisation concrète / chiffre marquant</label><input type="text" id="cl-win" value="la conception d'une API utilisée par plus de 1 500 utilisateurs actifs avec un temps de réponse divisé par deux" /></div>
+        <div class="field"><label>Ce qui vous attire dans l'entreprise</label><input type="text" id="cl-why" value="la qualité technique de vos produits et votre culture d'amélioration continue" /></div>
+        <div class="row">
+          <button class="btn" id="btn-cl-copy">Copier</button>
+          <button class="btn btn-secondary" id="btn-cl-print">Imprimer / PDF</button>
+          <button class="btn btn-secondary" id="btn-cl-doc">Exporter .doc</button>
+        </div>
+        <div class="disclaimer" style="margin-top:14px;">
+          <strong>Mode IA générative (optionnel) :</strong> Cet outil fonctionne 100 % gratuitement grâce à nos modèles rédactionnels modulaires. Une réécriture par LLM (OpenAI/Anthropic) nécessiterait une clé API payante.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;">Lettre éditable</h3>
+          <span class="badge" id="cl-words">0 mots</span>
+        </div>
+        <textarea id="cl-out" style="min-height:430px;line-height:1.65;font-family:Georgia,serif;"></textarea>
+      </div>
+    </div>
+  
+  </main>
+  <footer id="site-footer"></footer>
+  <script type="module">
+    import { initLayout, toast, copyText, downloadBlob, createZipBlob, handleProClick } from "/assets/common.js";
+    window.__oc = { toast, copyText, downloadBlob, createZipBlob, handleProClick };
+    initLayout("/lettre-motivation");
+    
+    const { copyText, downloadBlob } = window.__oc;
+    function gen() {
+      const lang = document.getElementById("cl-lang").value;
+      const type = document.getElementById("cl-type").value;
+      const tone = document.getElementById("cl-tone").value;
+      const me = document.getElementById("cl-me").value;
+      const city = document.getElementById("cl-city").value;
+      const role = document.getElementById("cl-role").value;
+      const company = document.getElementById("cl-company").value;
+      const skills = document.getElementById("cl-skills").value;
+      const win = document.getElementById("cl-win").value;
+      const why = document.getElementById("cl-why").value;
+      const today = new Date().toLocaleDateString(lang === "fr" ? "fr-FR" : "en-US", { year: "numeric", month: "long", day: "numeric" });
+
+      let text = "";
+      if (lang === "fr") {
+        const obj = type === "stage" ? `Candidature pour un stage / une alternance — ${role}` : type === "spont" ? `Candidature spontanée — ${role}` : `Candidature au poste de ${role}`;
+        const intro = tone === "startup"
+          ? `Bonjour l'équipe ${company},\n\nJe suis votre travail de près, notamment ${why}, et je serais ravi(e) de rejoindre votre équipe en tant que ${role}.`
+          : tone === "direct"
+          ? `Madame, Monsieur,\n\nJe vous adresse ma candidature pour le poste de ${role} chez ${company}. Ce qui motive ma démarche : ${why}.`
+          : `Madame, Monsieur,\n\nC'est avec un vif intérêt que je vous soumets ma candidature pour le poste de ${role} au sein de ${company}. Particulièrement sensible à ${why}, je souhaite mettre mon énergie et mes compétences au service de vos projets.`;
+        text = `${me}\n${city}, le ${today}\n\nObjet : ${obj}\n\n${intro}\n\nAu cours de mes expériences et projets, j'ai développé une solide maîtrise de ${skills}. J'ai notamment contribué à ${win}, ce qui m'a permis d'allier rigueur technique, autonomie et sens du résultat.\n\nRejoindre ${company} représente pour moi l'opportunité de contribuer concrètement à vos objectifs tout en continuant à progresser aux côtés de votre équipe.\n\nJe reste à votre entière disposition pour un entretien afin d'échanger plus en détail sur ma motivation et les besoins de votre équipe.\n\nJe vous prie d'agréer, Madame, Monsieur, l'expression de mes salutations distinguées.\n\n${me}`;
+      } else {
+        const obj = type === "stage" ? `Application for ${role} Internship` : `Application for ${role}`;
+        text = `${me}\n${city}, ${today}\n\nSubject: ${obj}\n\nDear ${company} Hiring Team,\n\nI am excited to apply for the ${role} position at ${company}. I have long admired ${why}, and I would love to bring my skills to your team.\n\nThrough my previous projects and experience, I have built strong expertise in ${skills}. Notably, I worked on ${win}, demonstrating both execution speed and attention to quality.\n\nI would welcome the opportunity to discuss how my background aligns with ${company}'s goals. Thank you for your time and consideration.\n\nBest regards,\n${me}`;
+      }
+      const out = document.getElementById("cl-out");
+      out.value = text;
+      updateWords();
+    }
+    function updateWords() {
+      const w = document.getElementById("cl-out").value.trim().split(/\s+/).filter(Boolean).length;
+      document.getElementById("cl-words").textContent = w + " mots";
+    }
+    document.querySelectorAll("input,select").forEach(el => { el.oninput = gen; el.onchange = gen; });
+    document.getElementById("cl-out").oninput = updateWords;
+    document.getElementById("btn-cl-copy").onclick = () => copyText(document.getElementById("cl-out").value);
+    document.getElementById("btn-cl-print").onclick = () => window.print();
+    document.getElementById("btn-cl-doc").onclick = () => {
+      const html = `<html><head><meta charset="utf-8"></head><body style="font-family:Georgia,serif;white-space:pre-wrap;line-height:1.6;">${document.getElementById("cl-out").value.replace(/</g,"&lt;")}</body></html>`;
+      downloadBlob("lettre-motivation.doc", html, "application/msword");
+    };
+    gen();
+  
+  </script>
+</body>
+</html>

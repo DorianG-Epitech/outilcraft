@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Convertir un PDF en paquet Anki (100 % navigateur) — OutilCraft</title>
+  <meta name="description" content="Importez un PDF de cours ou collez vos notes : générez automatiquement des flashcards Anki (Q/R ou textes à trous) sans envoyer vos fichiers sur un serveur." />
+  <link rel="canonical" href="https://outilcraft.vercel.app/pdf-anki" />
+  <meta property="og:title" content="Convertir un PDF en paquet Anki (100 % navigateur) — OutilCraft" />
+  <meta property="og:description" content="Importez un PDF de cours ou collez vos notes : générez automatiquement des flashcards Anki (Q/R ou textes à trous) sans envoyer vos fichiers sur un serveur." />
+  <meta property="og:type" content="website" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Convertir un PDF en paquet Anki (100 % navigateur) — OutilCraft","description":"Importez un PDF de cours ou collez vos notes : générez automatiquement des flashcards Anki (Q/R ou textes à trous) sans envoyer vos fichiers sur un serveur.","url":"https://outilcraft.vercel.app/pdf-anki","applicationCategory":"UtilitiesApplication","operatingSystem":"All","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container">
+    
+    <div class="hero">
+      <span class="badge badge-green">Idée 61 · PDF → Anki 100 % local</span>
+      <h1>Convertisseur PDF vers Anki</h1>
+      <p>Extrayez le texte de vos PDF directement dans votre navigateur, détectez automatiquement les définitions et questions/réponses, éditez les cartes et importez-les dans Anki.</p>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div class="field"><label>Importer un fichier PDF</label><input type="file" id="pdf-file" accept=".pdf,.txt,.md" /></div>
+        <div class="field"><label>Mode de génération</label>
+          <select id="anki-mode">
+            <option value="def">Définitions (Terme : Définition / Tirets)</option>
+            <option value="qa">Questions / Réponses (Q: ... R: ...)</option>
+            <option value="cloze">Textes à trous (Cloze {{c1::...}})</option>
+          </select>
+        </div>
+        <div class="field"><label>Tag Anki</label><input type="text" id="anki-tag" value="cours_pdf" /></div>
+      </div>
+
+      <div class="field">
+        <label>Texte extrait (modifiable avant génération)</label>
+        <textarea id="pdf-text">Algorithme : Suite finie et non ambiguë d'opérations permettant de résoudre un problème.
+Complexité temporelle : Mesure du temps d'exécution d'un algorithme en fonction de la taille de l'entrée n.
+TCP : Protocole de transport fiable orienté connexion garantissant l'ordre et l'intégrité des paquets.
+HTTP : Protocole applicatif sans état utilisé pour échanger des ressources sur le Web.</textarea>
+      </div>
+
+      <div class="row" style="margin-bottom:14px;">
+        <button class="btn" id="btn-gen-cards">Générer les cartes</button>
+        <button class="btn btn-secondary" id="btn-dl-anki">Télécharger pour Anki (.txt)</button>
+        <button class="btn btn-secondary" id="btn-dl-zip">Télécharger pack (.zip)</button>
+      </div>
+      <div id="pdf-status" style="font-size:0.86rem;color:var(--muted);margin-bottom:12px;"></div>
+
+      <table>
+        <thead><tr><th style="width:38%;">Recto (Question)</th><th style="width:52%;">Verso (Réponse)</th><th>Action</th></tr></thead>
+        <tbody id="anki-tbody"></tbody>
+      </table>
+    </div>
+  
+  </main>
+  <footer id="site-footer"></footer>
+  <script type="module">
+    import { initLayout, toast, copyText, downloadBlob, createZipBlob, handleProClick } from "/assets/common.js";
+    window.__oc = { toast, copyText, downloadBlob, createZipBlob, handleProClick };
+    initLayout("/pdf-anki");
+    
+    const { downloadBlob, createZipBlob, toast } = window.__oc;
+    let cards = [];
+
+    document.getElementById("pdf-file").onchange = async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const status = document.getElementById("pdf-status");
+      if (f.name.endsWith(".txt") || f.name.endsWith(".md")) {
+        document.getElementById("pdf-text").value = await f.text();
+        status.textContent = "Fichier texte chargé : " + f.name;
+        genCards();
+        return;
+      }
+      status.textContent = "Chargement de PDF.js et extraction du PDF...";
+      try {
+        const pdfjsLib = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.min.mjs");
+        pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.worker.min.mjs";
+        const data = await f.arrayBuffer();
+        const doc = await pdfjsLib.getDocument({ data }).promise;
+        let full = "";
+        for (let p = 1; p <= doc.numPages; p++) {
+          const page = await doc.getPage(p);
+          const content = await page.getTextContent();
+          full += content.items.map(it => it.str).join(" ") + "\n";
+        }
+        document.getElementById("pdf-text").value = full.trim();
+        status.textContent = `PDF extrait (${doc.numPages} page(s)) : ${f.name}`;
+        genCards();
+      } catch (err) {
+        status.textContent = "Impossible d'extraire ce PDF automatiquement (" + err.message + "). Vous pouvez copier-coller le texte ci-dessus.";
+      }
+    };
+
+    function genCards() {
+      const raw = document.getElementById("pdf-text").value;
+      const mode = document.getElementById("anki-mode").value;
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      cards = [];
+      if (mode === "def") {
+        for (const l of lines) {
+          const m = l.match(/^([^:–—-]{2,80})\s*[:–—-]\s*(.{8,})$/);
+          if (m) cards.push({ front: m[1].trim(), back: m[2].trim() });
+        }
+      } else if (mode === "qa") {
+        for (let i = 0; i < lines.length; i++) {
+          if (/^(Q|Question)\s*[:.]/i.test(lines[i]) && lines[i+1]) {
+            cards.push({ front: lines[i].replace(/^(Q|Question)\s*[:.]\s*/i, ""), back: lines[i+1].replace(/^(R|A|Réponse)\s*[:.]\s*/i, "") });
+            i++;
+          }
+        }
+      } else {
+        for (const l of lines) {
+          if (l.length > 25) {
+            const words = l.split(" ");
+            const idx = Math.floor(words.length / 2);
+            const target = words[idx];
+            words[idx] = `{{c1::${target}}}`;
+            cards.push({ front: words.join(" "), back: l });
+          }
+        }
+      }
+      renderCards();
+    }
+
+    function renderCards() {
+      document.getElementById("pdf-status").textContent = `${cards.length} carte(s) prête(s) pour Anki.`;
+      document.getElementById("anki-tbody").innerHTML = cards.map((c, i) => `
+        <tr>
+          <td><input type="text" data-i="${i}" data-k="front" value="${c.front.replace(/"/g, "&quot;")}" /></td>
+          <td><input type="text" data-i="${i}" data-k="back" value="${c.back.replace(/"/g, "&quot;")}" /></td>
+          <td><button class="btn btn-danger btn-sm" data-del="${i}">✕</button></td>
+        </tr>`).join("");
+      document.querySelectorAll("#anki-tbody input").forEach(inp => {
+        inp.oninput = () => { cards[Number(inp.dataset.i)][inp.dataset.k] = inp.value; };
+      });
+      document.querySelectorAll("#anki-tbody [data-del]").forEach(btn => {
+        btn.onclick = () => { cards.splice(Number(btn.dataset.del), 1); renderCards(); };
+      });
+    }
+
+    function buildAnkiTxt() {
+      const tag = (document.getElementById("anki-tag").value || "pdf_anki").replace(/\s+/g, "_");
+      return "#separator:tab\n#html:false\n#tags:" + tag + "\n" + cards.map(c => `${c.front.replace(/\t/g," ")}\t${c.back.replace(/\t/g," ")}\t${tag}`).join("\n");
+    }
+
+    document.getElementById("btn-gen-cards").onclick = genCards;
+    document.getElementById("btn-dl-anki").onclick = () => {
+      if (!cards.length) { toast("Aucune carte à exporter."); return; }
+      downloadBlob("paquet-anki.txt", buildAnkiTxt());
+    };
+    document.getElementById("btn-dl-zip").onclick = () => {
+      if (!cards.length) { toast("Aucune carte à exporter."); return; }
+      const zip = createZipBlob([
+        { name: "paquet-anki.txt", data: buildAnkiTxt() },
+        { name: "IMPORT_INSTRUCTIONS.txt", data: "Dans Anki : Fichier > Importer > sélectionnez paquet-anki.txt (séparateur Tabulation)." }
+      ]);
+      downloadBlob("paquet-anki.zip", zip, "application/zip");
+    };
+    genCards();
+  
+  </script>
+</body>
+</html>

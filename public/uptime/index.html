@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitoring de disponibilité de sites web (Uptime) — OutilCraft</title>
+  <meta name="description" content="Vérifiez en temps réel le statut HTTP et la latence de vos sites web, suivez l'historique de disponibilité et exportez vos rapports." />
+  <link rel="canonical" href="https://outilcraft.vercel.app/uptime" />
+  <meta property="og:title" content="Monitoring de disponibilité de sites web (Uptime) — OutilCraft" />
+  <meta property="og:description" content="Vérifiez en temps réel le statut HTTP et la latence de vos sites web, suivez l'historique de disponibilité et exportez vos rapports." />
+  <meta property="og:type" content="website" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Monitoring de disponibilité de sites web (Uptime) — OutilCraft","description":"Vérifiez en temps réel le statut HTTP et la latence de vos sites web, suivez l'historique de disponibilité et exportez vos rapports.","url":"https://outilcraft.vercel.app/uptime","applicationCategory":"UtilitiesApplication","operatingSystem":"All","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container">
+    
+    <div class="hero">
+      <span class="badge badge-green">Idée 62 · Freemium · API temps réel</span>
+      <h1>Monitoring de disponibilité de sites</h1>
+      <p>Ajoutez vos URLs pour tester leur code HTTP et leur latence en direct depuis nos serveurs edge, avec rafraîchissement automatique et historique local.</p>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:14px;">
+        <input type="url" id="up-url" placeholder="https://exemple.com" value="https://example.com" style="flex:3;" />
+        <button class="btn" id="btn-up-add">+ Ajouter &amp; Tester</button>
+        <button class="btn btn-secondary" id="btn-up-all">Tout tester</button>
+        <select id="up-auto" style="flex:1;min-width:140px;">
+          <option value="0">Auto-check : Off</option>
+          <option value="30000">Toutes les 30 s</option>
+          <option value="60000">Toutes les 1 min</option>
+        </select>
+        <button class="btn btn-secondary btn-sm" id="btn-up-csv">Export CSV</button>
+      </div>
+
+      <table>
+        <thead><tr><th>URL</th><th>Statut</th><th>Latence</th><th>Uptime (session)</th><th>Dernier test</th><th>Actions</th></tr></thead>
+        <tbody id="up-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="pro-banner">
+      <div>
+        <strong>Monitoring Pro 24/7 (5 €/mois)</strong>
+        <p>Vérifications toutes les minutes en arrière-plan depuis 5 régions, alertes instantanées Email / Discord / Slack et pages de statut publiques.</p>
+      </div>
+      <button class="btn" id="btn-pro-up">Activer les alertes 24/7</button>
+    </div>
+  
+  </main>
+  <footer id="site-footer"></footer>
+  <script type="module">
+    import { initLayout, toast, copyText, downloadBlob, createZipBlob, handleProClick } from "/assets/common.js";
+    window.__oc = { toast, copyText, downloadBlob, createZipBlob, handleProClick };
+    initLayout("/uptime");
+    
+    const { downloadBlob, handleProClick, toast } = window.__oc;
+    let monitors = JSON.parse(localStorage.getItem("oc_monitors") || "null") || [
+      { url: "https://example.com", checks: [] },
+      { url: "https://github.com", checks: [] }
+    ];
+    let timer = null;
+
+    function save() { localStorage.setItem("oc_monitors", JSON.stringify(monitors)); }
+
+    async function checkOne(idx) {
+      const m = monitors[idx];
+      if (!m) return;
+      m.checking = true; render();
+      try {
+        const res = await fetch("/api/check?url=" + encodeURIComponent(m.url));
+        const data = await res.json();
+        m.checks.push({ ok: !!data.ok, status: data.status || 0, ms: data.latencyMs || 0, at: data.checkedAt || new Date().toISOString() });
+        if (m.checks.length > 50) m.checks.shift();
+      } catch {
+        m.checks.push({ ok: false, status: 0, ms: 0, at: new Date().toISOString() });
+      }
+      m.checking = false; save(); render();
+    }
+
+    function render() {
+      document.getElementById("up-tbody").innerHTML = monitors.map((m, i) => {
+        const last = m.checks[m.checks.length - 1];
+        const okCount = m.checks.filter(c => c.ok).length;
+        const pct = m.checks.length ? ((okCount / m.checks.length) * 100).toFixed(1) + " %" : "—";
+        const badge = m.checking ? '<span class="badge badge-amber">Test...</span>'
+          : !last ? '<span class="badge">En attente</span>'
+          : last.ok ? `<span class="badge badge-green">UP (${last.status})</span>`
+          : `<span class="badge badge-red">DOWN (${last.status || "ERR"})</span>`;
+        return `<tr>
+          <td><strong>${m.url}</strong></td>
+          <td>${badge}</td>
+          <td>${last ? last.ms + " ms" : "—"}</td>
+          <td>${pct} (${m.checks.length})</td>
+          <td style="font-size:0.82rem;color:var(--muted);">${last ? new Date(last.at).toLocaleTimeString("fr-FR") : "—"}</td>
+          <td>
+            <button class="btn btn-secondary btn-sm" data-run="${i}">Tester</button>
+            <button class="btn btn-danger btn-sm" data-del="${i}">✕</button>
+          </td>
+        </tr>`;
+      }).join("");
+      document.querySelectorAll("[data-run]").forEach(b => b.onclick = () => checkOne(Number(b.dataset.run)));
+      document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { monitors.splice(Number(b.dataset.del), 1); save(); render(); });
+    }
+
+    document.getElementById("btn-up-add").onclick = () => {
+      let u = document.getElementById("up-url").value.trim();
+      if (!u) return;
+      if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+      monitors.push({ url: u, checks: [] });
+      save(); render(); checkOne(monitors.length - 1);
+    };
+    document.getElementById("btn-up-all").onclick = () => monitors.forEach((_, i) => checkOne(i));
+    document.getElementById("up-auto").onchange = (e) => {
+      clearInterval(timer);
+      const ms = Number(e.target.value);
+      if (ms > 0) { timer = setInterval(() => monitors.forEach((_, i) => checkOne(i)), ms); toast("Auto-check activé."); }
+    };
+    document.getElementById("btn-up-csv").onclick = () => {
+      const rows = ["url,ok,status,latency_ms,checked_at"];
+      for (const m of monitors) for (const c of m.checks) rows.push(`"${m.url}",${c.ok},${c.status},${c.ms},${c.at}`);
+      downloadBlob("uptime-report.csv", rows.join("\n"), "text/csv");
+    };
+    document.getElementById("btn-pro-up").onclick = () => handleProClick("Monitoring Pro 24/7");
+    render();
+  
+  </script>
+</body>
+</html>
